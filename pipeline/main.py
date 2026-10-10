@@ -74,10 +74,10 @@ def main():
     print(f"[transcrição] {len(segs)} segmentos")
 
     # 3. Curadoria
-    chave = os.environ.get("ANTHROPIC_API_KEY")
+    chave = cerebro.chave_api(cfg, os.environ)
     if a.plano_simulado or not chave:
         if not a.plano_simulado:
-            sys.exit("ANTHROPIC_API_KEY não definida.")
+            sys.exit("Chave da IA não definida (GEMINI_API_KEY ou ANTHROPIC_API_KEY).")
         plano = cerebro.plano_simulado(segs, cfg)
     else:
         plano = cerebro.planejar(segs, ep, cfg, chave)

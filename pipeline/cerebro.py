@@ -1,5 +1,6 @@
-"""Curadoria editorial e tradução com Claude (API da Anthropic)."""
-import anthropic
+"""Curadoria editorial e tradução com IA (Gemini ou Claude, conforme o config.yaml)."""
+import json
+import time
 
 
 def _fmt(seg):
@@ -7,9 +8,12 @@ def _fmt(seg):
     return f"{m:02d}:{s:02d}"
 
 
-def _tool(cliente, modelo, sistema, prompt, nome, schema, max_tokens=8000):
+def _claude(cfg, api_key, sistema, prompt, nome, schema, max_tokens):
+    import anthropic
+
+    cliente = anthropic.Anthropic(api_key=api_key)
     resp = cliente.messages.create(
-        model=modelo,
+        model=cfg["modelos"]["claude"],
         max_tokens=max_tokens,
         system=sistema,
         tools=[{"name": nome, "description": "Registra o resultado.", "input_schema": schema}],
@@ -20,6 +24,43 @@ def _tool(cliente, modelo, sistema, prompt, nome, schema, max_tokens=8000):
         if bloco.type == "tool_use":
             return bloco.input
     raise RuntimeError("Claude não retornou o resultado estruturado")
+
+
+def _gemini(cfg, api_key, sistema, prompt, nome, schema, max_tokens):
+    from google import genai
+    from google.genai import types
+
+    cliente = genai.Client(api_key=api_key)
+    config = types.GenerateContentConfig(
+        system_instruction=sistema,
+        response_mime_type="application/json",
+        response_json_schema=schema,
+        max_output_tokens=max(max_tokens, 16000),
+        temperature=0.4,
+    )
+    ultimo = None
+    for tentativa in range(5):  # o plano grátis tem limite por minuto: espera e tenta de novo
+        try:
+            resp = cliente.models.generate_content(model=cfg["modelos"]["gemini"], contents=prompt, config=config)
+            return json.loads(resp.text)
+        except Exception as e:
+            ultimo = e
+            print(f"[gemini] tentativa {tentativa + 1} falhou: {e}")
+            time.sleep(20 * (tentativa + 1))
+    raise RuntimeError(f"Gemini falhou: {ultimo}")
+
+
+def _ia(cfg, api_key, sistema, prompt, nome, schema, max_tokens=8000):
+    provedor = cfg["modelos"].get("provedor", "gemini")
+    fn = _claude if provedor == "claude" else _gemini
+    return fn(cfg, api_key, sistema, prompt, nome, schema, max_tokens)
+
+
+def chave_api(cfg, ambiente):
+    """Lê a chave certa do ambiente conforme o provedor escolhido."""
+    if cfg["modelos"].get("provedor", "gemini") == "claude":
+        return ambiente.get("ANTHROPIC_API_KEY")
+    return ambiente.get("GEMINI_API_KEY")
 
 
 TRECHO = {
@@ -38,7 +79,6 @@ TRECHO = {
 
 
 def planejar(segs, episodio, cfg, api_key):
-    cliente = anthropic.Anthropic(api_key=api_key)
     vl, sh = cfg["video_longo"], cfg["shorts"]
     transcricao = "\n".join(f"[{s['i']}] {_fmt(s['inicio'])} {s['texto']}" for s in segs)
     sistema = (
@@ -66,7 +106,7 @@ def planejar(segs, episodio, cfg, api_key):
         },
         "required": ["video_longo", "shorts"],
     }
-    plano = _tool(cliente, cfg["modelos"]["claude"], sistema, prompt, "registrar_plano", schema)
+    plano = _ia(cfg, api_key, sistema, prompt, "registrar_plano", schema)
     return _validar(plano, segs, cfg)
 
 
@@ -90,7 +130,6 @@ def _validar(plano, segs, cfg):
 
 def traduzir(textos, cfg, api_key, contexto=""):
     """Traduz uma lista de falas para PT-BR mantendo a mesma quantidade de itens."""
-    cliente = anthropic.Anthropic(api_key=api_key)
     saida = []
     lote = 80
     for k in range(0, len(textos), lote):
@@ -103,8 +142,8 @@ def traduzir(textos, cfg, api_key, contexto=""):
             "required": ["traducoes"],
         }
         for _ in range(3):
-            r = _tool(
-                cliente, cfg["modelos"]["claude"],
+            r = _ia(
+                cfg, api_key,
                 "Você traduz legendas de podcasts científicos do inglês para português do Brasil. "
                 "Tradução natural, fiel e concisa (legenda), termos técnicos corretos. "
                 "Mantenha exatamente uma tradução por item, na mesma ordem.",
