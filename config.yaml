@@ -1,0 +1,54 @@
+# ============================================================
+#  Configuração do canal — edite à vontade
+# ============================================================
+
+canal:
+  nome: "Cosmos Legendado"          # troque pelo nome do seu canal
+  handle: "@cosmoslegendado"        # aparece na marca d'água dos vídeos
+  aviso: >-
+    Canal independente de divulgação científica, sem afiliação com a NASA.
+    Áudio original em inglês, de domínio público; tradução e legendas em português feitas pelo canal.
+
+# Só entram aqui fontes com uso LIBERADO (domínio público, Creative Commons
+# ou autorização por escrito). Cada fonte precisa de licença e crédito.
+fontes:
+  - nome: "Houston We Have a Podcast"
+    rss: "https://www.nasa.gov/feeds/podcasts/houston-we-have-a-podcast"
+    licenca: "Domínio público (obra do governo dos EUA / NASA)"
+    credito: "Áudio: NASA — Houston We Have a Podcast"
+    idioma: "en"
+  - nome: "NASA's Curious Universe"
+    rss: "https://www.nasa.gov/feeds/podcasts/curious-universe"
+    licenca: "Domínio público (obra do governo dos EUA / NASA)"
+    credito: "Áudio: NASA — NASA's Curious Universe"
+    idioma: "en"
+  - nome: "Small Steps, Giant Leaps"
+    rss: "https://www.nasa.gov/feeds/podcasts/small-steps-giant-leaps"
+    licenca: "Domínio público (obra do governo dos EUA / NASA)"
+    credito: "Áudio: NASA — Small Steps, Giant Leaps"
+    idioma: "en"
+
+publicacao:
+  fuso: "America/Sao_Paulo"
+  # Horários de publicação (os vídeos sobem agendados e o YouTube publica sozinho)
+  horarios_shorts: ["08:45", "12:15", "17:30", "21:00"]
+  horario_video_longo: "19:00"
+  categoria_id: "28"               # Ciência e Tecnologia
+  idioma_titulos: "pt-BR"
+
+video_longo:
+  minutos_min: 8
+  minutos_max: 20
+
+shorts:
+  quantidade: 4
+  segundos_min: 30
+  segundos_max: 59
+
+modelos:
+  whisper: "small"                 # tiny / base / small / medium
+  claude: "claude-sonnet-5-5"
+
+imagens:
+  # Fundo dos vídeos e thumbnails: NASA Image Library (domínio público).
+  usar_nasa_images: true
