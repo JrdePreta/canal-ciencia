@@ -47,6 +47,8 @@ shorts:
 
 modelos:
   whisper: "small"                 # tiny / base / small / medium
+  provedor: "gemini"               # "gemini" (plano grátis) ou "claude" (pago, melhor qualidade)
+  gemini: "gemini-3.8-flash"
   claude: "claude-sonnet-5-5"
 
 imagens:

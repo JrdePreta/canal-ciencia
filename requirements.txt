@@ -1,6 +1,7 @@
 anthropic>=0.40
 faster-whisper>=1.0
 feedparser>=6.0
+google-genai>=1.30
 google-api-python-client>=2.100
 google-auth>=2.20
 google-auth-oauthlib>=1.0
