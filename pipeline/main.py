@@ -52,6 +52,14 @@ def main():
     estado_path = os.path.join(RAIZ, "estado.json")
     estado = fontes.carregar_estado(estado_path)
     hoje = dt.datetime.now().strftime("%Y-%m-%d")
+
+    # Confere o acesso ao YouTube logo no início (falha rápido se o token estiver inválido)
+    yt = None
+    if not a.sem_upload:
+        from . import youtube
+        yt = youtube.servico(os.environ["YT_CLIENT_ID"], os.environ["YT_CLIENT_SECRET"], os.environ["YT_REFRESH_TOKEN"])
+        canal = yt.channels().list(part="snippet", mine=True).execute()["items"][0]["snippet"]["title"]
+        print(f"[youtube] conectado ao canal: {canal}", flush=True)
     pasta = os.path.join(RAIZ, "saida", hoje)
     os.makedirs(pasta, exist_ok=True)
 
@@ -129,7 +137,6 @@ def main():
     ids = []
     if not a.sem_upload:
         from . import youtube
-        yt = youtube.servico(os.environ["YT_CLIENT_ID"], os.environ["YT_CLIENT_SECRET"], os.environ["YT_REFRESH_TOKEN"])
         pub = cfg["publicacao"]
         horarios = {"longo": pub["horario_video_longo"]}
         horarios.update({f"short{k+1}": h for k, h in enumerate(pub["horarios_shorts"])})
