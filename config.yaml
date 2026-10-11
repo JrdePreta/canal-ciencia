@@ -4,7 +4,7 @@
 
 canal:
   nome: "Cosmos Legendado"          # troque pelo nome do seu canal
-  handle: "@cosmoslegendado"        # aparece na marca d'água dos vídeos
+  handle: "@CosmosLegendado"        # aparece na marca d'água dos vídeos
   aviso: >-
     Canal independente de divulgação científica, sem afiliação com a NASA.
     Áudio original em inglês, de domínio público; tradução e legendas em português feitas pelo canal.
