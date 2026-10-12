@@ -142,11 +142,24 @@ def main():
         pub = cfg["publicacao"]
         horarios = {"longo": pub["horario_video_longo"]}
         horarios.update({f"short{k+1}": h for k, h in enumerate(pub["horarios_shorts"])})
+        # não agenda dois lotes no mesmo dia: começa no dia seguinte ao último já agendado
+        ultimo = estado.get("ultimo_dia_agendado")
+        if not ultimo:  # estados antigos: deduz pelas publicações já registradas
+            tz = youtube.ZoneInfo(cfg["publicacao"]["fuso"])
+            datas = [dt.datetime.fromisoformat(v["publica_em"].replace(".000Z", "+00:00")).astimezone(tz).date().isoformat()
+                     for p in estado["processados"].values() for v in p.get("videos", [])]
+            ultimo = max(datas) if datas else None
+        dia_minimo = (dt.date.fromisoformat(ultimo) + dt.timedelta(days=1)) if ultimo else None
+        dias = []
         for it in itens:
-            quando = youtube.horario_publicacao(horarios.get(it["nome"], "20:00"), pub["fuso"])
+            quando = youtube.horario_publicacao(horarios.get(it["nome"], "20:00"), pub["fuso"], dia_minimo=dia_minimo)
+            dias.append(dt.datetime.fromisoformat(quando.replace(".000Z", "+00:00"))
+                        .astimezone(youtube.ZoneInfo(pub["fuso"])).date())
             vid = youtube.enviar(yt, it["video"], it["titulo"], it["descricao"], it["tags"], quando,
                                  pub["categoria_id"], it["thumb"])
             ids.append({"nome": it["nome"], "id": vid, "publica_em": quando, "titulo": it["titulo"]})
+        if dias:
+            estado["ultimo_dia_agendado"] = max(dias).isoformat()
 
     if not a.audio:
         estado["processados"][ep["guid"]] = {"data": hoje, "titulo": ep["titulo"], "fonte": ep["fonte"]["nome"],

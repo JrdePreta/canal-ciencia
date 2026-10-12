@@ -22,14 +22,17 @@ def servico(client_id, client_secret, refresh_token):
     return build("youtube", "v3", credentials=creds, cache_discovery=False)
 
 
-def horario_publicacao(hhmm, fuso, agora=None, margem_min=20):
-    """Converte 'HH:MM' local para ISO UTC; se já passou, joga para o dia seguinte."""
+def horario_publicacao(hhmm, fuso, agora=None, margem_min=20, dia_minimo=None):
+    """Converte 'HH:MM' local para ISO UTC. Se o horário já passou, ou se o dia já tem
+    vídeos agendados (dia_minimo), joga para o próximo dia livre."""
     tz = ZoneInfo(fuso)
     agora = agora or dt.datetime.now(tz)
     h, m = map(int, hhmm.split(":"))
     alvo = agora.replace(hour=h, minute=m, second=0, microsecond=0)
     if alvo < agora + dt.timedelta(minutes=margem_min):
         alvo += dt.timedelta(days=1)
+    if dia_minimo and alvo.date() < dia_minimo:
+        alvo = alvo.replace(year=dia_minimo.year, month=dia_minimo.month, day=dia_minimo.day)
     return alvo.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
 
 
