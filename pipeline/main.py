@@ -14,7 +14,7 @@ import sys
 
 import yaml
 
-from . import arte, cerebro, fontes, imagens, legendas, render, transcricao
+from . import arte, cerebro, fontes, imagens, legendas, render, transcricao, videos_nasa
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -27,9 +27,10 @@ def mmss(t):
 def descricao(cfg, ep, trecho, ini, fim, img, curto):
     f = ep["fonte"]
     linhas = [trecho["descricao"], ""]
-    linhas.append(f"Trecho do episódio \"{ep['titulo']}\" ({f['nome']}), de {mmss(ini)} a {mmss(fim)}.")
+    tipo = "vídeo" if ep.get("tipo") == "video" else "episódio"
+    linhas.append(f"Trecho do {tipo} \"{ep['titulo']}\" ({f['nome']}), de {mmss(ini)} a {mmss(fim)}.")
     if ep.get("link"):
-        linhas.append(f"Episódio completo (em inglês): {ep['link']}")
+        linhas.append(f"{tipo.capitalize()} completo (em inglês): {ep['link']}")
     linhas.append(f"{f['credito']}. Licença: {f['licenca']}.")
     if img.get("nasa_id"):
         linhas.append(f"Imagem: NASA Image Library ({img['nasa_id']}), domínio público.")
@@ -45,6 +46,7 @@ def main():
     ap.add_argument("--transcricao")
     ap.add_argument("--plano-simulado", action="store_true")
     ap.add_argument("--sem-imagens-nasa", action="store_true")
+    ap.add_argument("--video", action="store_true", help="com --audio: trata o arquivo como vídeo (teste)")
     a = ap.parse_args()
 
     with open(os.path.join(RAIZ, "config.yaml"), encoding="utf-8") as f:
@@ -69,22 +71,35 @@ def main():
     pasta = os.path.join(RAIZ, "saida", hoje)
     os.makedirs(pasta, exist_ok=True)
 
-    # 1. Episódio
+    # 1. Episódio — prioridade para vídeos (pessoas filmadas); podcast de áudio é o plano B
+    segs = None
     if a.audio:
         ep = {"guid": f"teste-{hoje}", "titulo": "Episódio de teste", "link": "", "resumo": "",
               "fonte": cfg["fontes"][0], "audio": a.audio}
+        if a.video:
+            ep.update({"tipo": "video", "video": a.audio, "fonte": videos_nasa.FONTE_VIDEO})
         audio = a.audio
     else:
-        ep = fontes.proximo_episodio(cfg, estado)
+        ep = None
+        if cfg.get("videos", {}).get("ativo"):
+            ep, segs = videos_nasa.proximo(
+                cfg, estado, pasta,
+                lambda arq, cache: transcricao.transcrever(arq, cfg["modelos"]["whisper"], "en", cache=cache))
+            if not ep:
+                print("[videos] nenhum vídeo adequado hoje; usando podcast.", flush=True)
         if not ep:
-            print("Nenhum episódio novo ou no acervo. Nada a fazer hoje.")
-            return
-        print(f"[episódio] {ep['titulo']} — {ep['fonte']['nome']}")
-        audio = fontes.baixar(ep["audio"], os.path.join(pasta, "episodio.mp3"))
+            ep = fontes.proximo_episodio(cfg, estado)
+            if not ep:
+                print("Nenhum episódio novo ou no acervo. Nada a fazer hoje.")
+                return
+            ep["audio"] = fontes.baixar(ep["audio"], os.path.join(pasta, "episodio.mp3"))
+        print(f"[episódio] {ep['titulo']} — {ep['fonte']['nome']}", flush=True)
+        audio = ep["audio"]
 
     # 2. Transcrição
-    segs = transcricao.transcrever(audio, cfg["modelos"]["whisper"], ep["fonte"].get("idioma", "en"),
-                                   cache=a.transcricao or os.path.join(pasta, "transcricao.json"))
+    if segs is None:
+        segs = transcricao.transcrever(audio, cfg["modelos"]["whisper"], ep["fonte"].get("idioma", "en"),
+                                       cache=a.transcricao or os.path.join(pasta, "transcricao.json"))
     print(f"[transcrição] {len(segs)} segmentos")
 
     # 3. Curadoria
@@ -117,19 +132,30 @@ def main():
     for nome, t in trechos:
         curto = nome != "longo"
         ini, fim = segs[t["seg_inicio"]]["inicio"], segs[t["seg_fim"]]["fim"]
-        img = imagens.obter(t["busca_imagem"], os.path.join(pasta, f"{nome}_img.jpg"), usar_nasa, usadas)
-        if img.get("nasa_id"):
-            usadas.add(img["nasa_id"])
         falas = [(segs[i]["inicio"], segs[i]["fim"], trad[i]) for i in range(t["seg_inicio"], t["seg_fim"] + 1)]
         ass = legendas.gerar_ass(falas, ini, fim, os.path.join(pasta, f"{nome}.ass"), vertical=curto)
-        if curto:
-            quadro = arte.quadro_short(img["arquivo"], t["gancho"], handle, os.path.join(pasta, f"{nome}_quadro.png"))
-            thumb = None
+        thumb = None
+        if ep.get("tipo") == "video":
+            img = {}
+            if curto:
+                camada = arte.sobreposicao_short(t["gancho"], handle, os.path.join(pasta, f"{nome}_camada.png"))
+            else:
+                camada = arte.sobreposicao_longo(ep["fonte"]["credito"], handle, os.path.join(pasta, f"{nome}_camada.png"))
+                quadro = render.quadro_do_video(ep["video"], ini + (fim - ini) * 0.3, os.path.join(pasta, "quadro_thumb.jpg"))
+                thumb = arte.thumbnail(quadro, t["gancho"], os.path.join(pasta, "thumbnail.jpg"))
+            video = render.renderizar_video(ep["video"], ini, fim, ass, camada, os.path.join(pasta, f"{nome}.mp4"),
+                                            vertical=curto)
         else:
-            quadro = arte.quadro_longo(img["arquivo"], t["titulo"], ep["fonte"]["credito"], handle,
-                                       os.path.join(pasta, f"{nome}_quadro.png"))
-            thumb = arte.thumbnail(img["arquivo"], t["gancho"], os.path.join(pasta, "thumbnail.jpg"))
-        video = render.renderizar(quadro, audio, ini, fim, ass, os.path.join(pasta, f"{nome}.mp4"), vertical=curto)
+            img = imagens.obter(t["busca_imagem"], os.path.join(pasta, f"{nome}_img.jpg"), usar_nasa, usadas)
+            if img.get("nasa_id"):
+                usadas.add(img["nasa_id"])
+            if curto:
+                quadro = arte.quadro_short(img["arquivo"], t["gancho"], handle, os.path.join(pasta, f"{nome}_quadro.png"))
+            else:
+                quadro = arte.quadro_longo(img["arquivo"], t["titulo"], ep["fonte"]["credito"], handle,
+                                           os.path.join(pasta, f"{nome}_quadro.png"))
+                thumb = arte.thumbnail(img["arquivo"], t["gancho"], os.path.join(pasta, "thumbnail.jpg"))
+            video = render.renderizar(quadro, audio, ini, fim, ass, os.path.join(pasta, f"{nome}.mp4"), vertical=curto)
         titulo = t["titulo"] + (" #Shorts" if curto and "#shorts" not in t["titulo"].lower() else "")
         itens.append({"nome": nome, "video": video, "thumb": thumb, "titulo": titulo,
                       "descricao": descricao(cfg, ep, t, ini, fim, img, curto), "tags": t["tags"],
@@ -170,7 +196,8 @@ def main():
     if not a.audio:
         estado["processados"][ep["guid"]] = {"data": hoje, "titulo": ep["titulo"], "fonte": ep["fonte"]["nome"],
                                              "videos": ids, "sem_upload": a.sem_upload}
-        estado["ultima_fonte"] = ep["fonte"]["nome"]
+        if ep.get("tipo") != "video":
+            estado["ultima_fonte"] = ep["fonte"]["nome"]
         fontes.salvar_estado(estado_path, estado)
     print("Concluído.")
 

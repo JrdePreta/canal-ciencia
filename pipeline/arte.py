@@ -117,3 +117,37 @@ def thumbnail(img_path, texto, destino):
     _pill(d, (55, 40), "LEGENDADO", 34, (220, 30, 40))
     base.save(destino, quality=90)
     return destino
+
+
+def sobreposicao_short(gancho, handle, destino):
+    """Camada transparente 1080x1920 para Shorts feitos de vídeo: título no topo, selo e @ do canal."""
+    W, H = 1080, 1920
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    f, linhas, tam = _texto_ajustado(d, gancho.upper(), W - 140, 330, 116, 60)
+    y = 560 - len(linhas) * int(tam * 1.12)
+    for i, ln in enumerate(linhas):
+        w = d.textlength(ln, font=f)
+        d.text(((W - w) / 2, y + i * tam * 1.12), ln, font=f, fill=AMARELO if i % 2 == 0 else BRANCO,
+               stroke_width=6, stroke_fill=(0, 0, 0))
+    _pill(d, (40, 120), "LEGENDADO PT-BR", 30, (220, 30, 40))
+    fh = _f(40)
+    w = d.textlength(handle, font=fh)
+    d.text(((W - w) / 2, 1790), handle, font=fh, fill=(255, 255, 255, 210), stroke_width=2, stroke_fill=(0, 0, 0))
+    img.save(destino)
+    return destino
+
+
+def sobreposicao_longo(credito, handle, destino):
+    """Camada transparente 1920x1080 para o vídeo longo: selo discreto e créditos no canto."""
+    W, H = 1920, 1080
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    _pill(d, (40, 32), "LEGENDADO PT-BR", 26, (220, 30, 40, 230))
+    fc = _f(24)
+    for k, txt in enumerate((handle, credito)):
+        w = d.textlength(txt, font=fc)
+        d.text((W - w - 36, 34 + k * 36), txt, font=fc, fill=(240, 240, 240, 220), stroke_width=2,
+               stroke_fill=(0, 0, 0))
+    img.save(destino)
+    return destino
