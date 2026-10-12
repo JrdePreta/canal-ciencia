@@ -4,6 +4,8 @@ import random
 import time
 from zoneinfo import ZoneInfo
 
+import httplib2
+
 from google.auth.transport.requests import Request
 from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
@@ -57,10 +59,17 @@ def enviar(yt, arquivo, titulo, descricao, tags, publish_at, categoria="28", thu
     resp, tentativa = None, 0
     while resp is None:
         try:
-            _, resp = req.next_chunk()
+            _, resp = req.next_chunk(num_retries=3)
         except HttpError as e:
             if e.resp.status in (500, 502, 503, 504) and tentativa < 6:
                 tentativa += 1
+                time.sleep(2 ** tentativa + random.random())
+                continue
+            raise
+        except (OSError, ConnectionError, httplib2.HttpLib2Error) as e:  # conexão caiu: tenta de novo
+            if tentativa < 6:
+                tentativa += 1
+                print(f"[youtube] conexão interrompida ({e}); tentando de novo...", flush=True)
                 time.sleep(2 ** tentativa + random.random())
                 continue
             raise

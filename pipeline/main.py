@@ -137,6 +137,8 @@ def main():
     ids = []
     if not a.sem_upload:
         from . import youtube
+        # reconecta: a conexão aberta no início cai depois de muito tempo ociosa
+        yt = youtube.servico(os.environ["YT_CLIENT_ID"], os.environ["YT_CLIENT_SECRET"], os.environ["YT_REFRESH_TOKEN"])
         pub = cfg["publicacao"]
         horarios = {"longo": pub["horario_video_longo"]}
         horarios.update({f"short{k+1}": h for k, h in enumerate(pub["horarios_shorts"])})
