@@ -37,8 +37,47 @@
         }
       ],
       "sem_upload": false
+    },
+    "8fad0808-be65-11f1-8708-1bdf1a5eae54": {
+      "data": "2026-10-12",
+      "titulo": "Recordings from the Far Side of the Moon",
+      "fonte": "Houston We Have a Podcast",
+      "videos": [
+        {
+          "nome": "longo",
+          "id": "PpUAOLkow1I",
+          "publica_em": "2026-10-13T22:00:00.000Z",
+          "titulo": "Astronautas revelam cores e relevos inéditos vistos na Lua"
+        },
+        {
+          "nome": "short1",
+          "id": "mHefRQNEF6U",
+          "publica_em": "2026-10-13T11:45:00.000Z",
+          "titulo": "O platô lunar que parece pão com mofo para astronauta #Shorts"
+        },
+        {
+          "nome": "short2",
+          "id": "cLwScxuKUtU",
+          "publica_em": "2026-10-13T15:15:00.000Z",
+          "titulo": "Astronauta descobre segredo da idade das crateras lunares #Shorts"
+        },
+        {
+          "nome": "short3",
+          "id": "Wv7HSe7z_o4",
+          "publica_em": "2026-10-13T20:30:00.000Z",
+          "titulo": "Olhando direto para dentro da cratera Vavilov na Lua #Shorts"
+        },
+        {
+          "nome": "short4",
+          "id": "4qdLXAGOxlM",
+          "publica_em": "2026-10-14T00:00:00.000Z",
+          "titulo": "A visão surreal do eclipse solar visto de trás da Lua #Shorts"
+        }
+      ],
+      "sem_upload": false
     }
   },
   "ultima_fonte": "Houston We Have a Podcast",
-  "publicacoes": []
+  "publicacoes": [],
+  "ultimo_dia_agendado": "2026-10-13"
 }
