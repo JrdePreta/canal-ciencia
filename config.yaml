@@ -33,16 +33,17 @@ fontes:
 videos:
   ativo: true
   ano_minimo: 2024
-  minutos_min: 12                  # precisa ter material para o vídeo longo (8–20 min)
+  minutos_min: 10                  # precisa ter material para o vídeo longo (8–20 min)
+  # Cada busca: termo pesquisado na NASA Image and Video Library + filtro obrigatório no título.
+  # Todas são gravações com pessoas falando (astronautas, cientistas, tripulações).
   buscas:
-    - "NASA Science Live"
-    - "astronauts discuss life in space"
-    - "answers student questions"
-    - "crew news conference"
-    - "Space Station crew talks"
-    - "Artemis II crew"
-  # Fora: material sem conversa (B-roll, lançamentos) e entrevistas de veículos/podcasts de terceiros
-  bloquear_titulos: "b-?roll|animation|timelapse|time-lapse|tanking|fueling|launch|replay|CNN|NBC|ABC|CBS|Fox|NPR|BBC|Washington Post|New York Times|Reuters|Associated Press|AP |podcast|Science Friday|Sinek|Bills|KHQ|City Cast|Radio|TV|Times|News(?! Conference)"
+    - {q: "NASA Science Live", titulo: "NASA Science Live"}
+    - {q: "student questions", titulo: "student"}
+    - {q: "discuss life in space", titulo: "discuss(es)? life in space"}
+    - {q: "news conference", titulo: "news conference"}
+    - {q: "Artemis II crew", titulo: "crew (discuss|speaks|talks|answers)|news conference"}
+  # Fora: entrevistas de veículos/podcasts de terceiros, cópias em 4K e material sem conversa
+  bloquear_titulos: "4K|b-?roll|trailer|animation|timelapse|time-lapse|CNN|NBC|ABC|CBS|Fox|NPR|BBC|NewsNation|Washington Post|New York Times|Reuters|Associated Press|podcast|Science Friday|Radio|TV|Times|Media|Summit|President|Leaders?hip|Administrator"
 
 publicacao:
   fuso: "America/Sao_Paulo"
