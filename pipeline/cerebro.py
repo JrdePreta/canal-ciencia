@@ -38,16 +38,23 @@ def _gemini(cfg, api_key, sistema, prompt, nome, schema, max_tokens):
         max_output_tokens=max(max_tokens, 16000),
         temperature=0.4,
     )
+    modelos = cfg["modelos"]["gemini"]
+    modelos = [modelos] if isinstance(modelos, str) else list(modelos)
     ultimo = None
-    for tentativa in range(5):  # o plano grátis tem limite por minuto: espera e tenta de novo
-        try:
-            resp = cliente.models.generate_content(model=cfg["modelos"]["gemini"], contents=prompt, config=config)
-            return json.loads(resp.text)
-        except Exception as e:
-            ultimo = e
-            print(f"[gemini] tentativa {tentativa + 1} falhou: {e}")
-            time.sleep(20 * (tentativa + 1))
-    raise RuntimeError(f"Gemini falhou: {ultimo}")
+    # Cada modelo do plano grátis tem cota própria: se um esgotar (429), passa para o próximo.
+    for modelo in modelos:
+        for tentativa in range(4):
+            try:
+                resp = cliente.models.generate_content(model=modelo, contents=prompt, config=config)
+                return json.loads(resp.text)
+            except Exception as e:
+                ultimo = e
+                msg = str(e)
+                print(f"[gemini] {modelo} tentativa {tentativa + 1} falhou: {msg[:160]}", flush=True)
+                if "429" in msg or "RESOURCE_EXHAUSTED" in msg or "404" in msg or "NOT_FOUND" in msg:
+                    break  # cota do dia acabou (ou modelo indisponível): tenta o próximo modelo
+                time.sleep(15 * (tentativa + 1))
+    raise RuntimeError(f"Gemini falhou em todos os modelos: {ultimo}")
 
 
 def _ia(cfg, api_key, sistema, prompt, nome, schema, max_tokens=8000):
@@ -131,7 +138,7 @@ def _validar(plano, segs, cfg):
 def traduzir(textos, cfg, api_key, contexto=""):
     """Traduz uma lista de falas para PT-BR mantendo a mesma quantidade de itens."""
     saida = []
-    lote = 80
+    lote = 250  # menos chamadas = menos cota usada
     for k in range(0, len(textos), lote):
         parte = textos[k:k + lote]
         numerado = "\n".join(f"{j}: {t}" for j, t in enumerate(parte))
