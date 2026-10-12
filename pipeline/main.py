@@ -53,6 +53,12 @@ def main():
     estado = fontes.carregar_estado(estado_path)
     hoje = dt.datetime.now().strftime("%Y-%m-%d")
 
+    # Execução agendada de reserva: se o lote de hoje já foi feito, não faz de novo
+    if os.environ.get("GITHUB_EVENT_NAME") == "schedule" and any(
+            p.get("data") == hoje and not p.get("sem_upload") for p in estado.get("processados", {}).values()):
+        print("Lote de hoje já foi gerado e agendado. Nada a fazer.", flush=True)
+        return
+
     # Confere o acesso ao YouTube logo no início (falha rápido se o token estiver inválido)
     yt = None
     if not a.sem_upload:
