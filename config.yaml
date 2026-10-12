@@ -28,6 +28,22 @@ fontes:
     credito: "Áudio: NASA — Small Steps, Giant Leaps"
     idioma: "en"
 
+# Vídeos com pessoas filmadas (entrevistas, NASA Science Live, coletivas) têm prioridade.
+# Fonte: NASA Image and Video Library (domínio público). Se nada servir no dia, usa os podcasts acima.
+videos:
+  ativo: true
+  ano_minimo: 2024
+  minutos_min: 12                  # precisa ter material para o vídeo longo (8–20 min)
+  buscas:
+    - "NASA Science Live"
+    - "astronauts discuss life in space"
+    - "answers student questions"
+    - "crew news conference"
+    - "Space Station crew talks"
+    - "Artemis II crew"
+  # Fora: material sem conversa (B-roll, lançamentos) e entrevistas de veículos/podcasts de terceiros
+  bloquear_titulos: "b-?roll|animation|timelapse|time-lapse|tanking|fueling|launch|replay|CNN|NBC|ABC|CBS|Fox|NPR|BBC|Washington Post|New York Times|Reuters|Associated Press|AP |podcast|Science Friday|Sinek|Bills|KHQ|City Cast|Radio|TV|Times|News(?! Conference)"
+
 publicacao:
   fuso: "America/Sao_Paulo"
   # Horários de publicação (os vídeos sobem agendados e o YouTube publica sozinho)
