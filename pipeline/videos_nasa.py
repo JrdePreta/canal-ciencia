@@ -47,7 +47,7 @@ def _mp4(nasa_id):
 
 def duracao(arquivo):
     out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "json", arquivo],
-                         capture_output=True, text=True, check=True).stdout
+                         capture_output=True, text=True, check=True, timeout=120).stdout
     return float(json.loads(out)["format"]["duration"])
 
 
@@ -55,14 +55,16 @@ def candidatos(cfg, estado):
     """Lista vídeos ainda não usados, alternando o tipo de busca a cada dia."""
     vc = cfg["videos"]
     buscas = list(vc["buscas"])
+    nomes = [b["q"] for b in buscas]
     ult = estado.get("ultima_busca")
-    if ult in buscas:  # começa pela busca seguinte à usada da última vez
-        k = buscas.index(ult) + 1
+    if ult in nomes:  # começa pela busca seguinte à usada da última vez
+        k = nomes.index(ult) + 1
         buscas = buscas[k:] + buscas[:k]
     bloq = re.compile(vc.get("bloquear_titulos", r"$^"), re.I)
     vistos = set(estado.get("processados", {})) | set(estado.get("descartados", []))
     saida = []
-    for q in buscas:
+    for b in buscas:
+        q, exige = b["q"], re.compile(b.get("titulo", "."), re.I)
         try:
             itens = _buscar(q, vc.get("ano_minimo", 2023))
         except Exception as e:
@@ -71,34 +73,39 @@ def candidatos(cfg, estado):
         itens.sort(key=lambda i: i["data"], reverse=True)
         for i in itens:
             guid = "nasa-video:" + i["id"]
-            if guid in vistos or bloq.search(i["titulo"]) or DIREITOS.search(i["descricao"]):
+            if (guid in vistos or not exige.search(i["titulo"]) or bloq.search(i["titulo"])
+                    or DIREITOS.search(i["descricao"])):
                 continue
             vistos.add(guid)
             saida.append({**i, "guid": guid, "busca": q})
     return saida
 
 
-def proximo(cfg, estado, pasta, transcrever, tentativas=4):
-    """Baixa e transcreve o próximo vídeo bom. Devolve (episodio, segmentos) ou (None, None)."""
+def proximo(cfg, estado, pasta, transcrever, max_transcricoes=2, max_consultas=25):
+    """Escolhe, baixa e transcreve o próximo vídeo bom. Devolve (episodio, segmentos) ou (None, None)."""
     vc = cfg["videos"]
-    feitos = 0
+    minimo = vc.get("minutos_min", 10) * 60
+    transcritos = consultas = 0
     for c in candidatos(cfg, estado):
-        if feitos >= tentativas:
+        if transcritos >= max_transcricoes or consultas >= max_consultas:
             break
+        consultas += 1
         try:
             url = _mp4(c["id"])
             if not url:
                 raise ValueError("sem mp4")
-            print(f"[videos] tentando: {c['titulo']} ({c['data']})", flush=True)
-            feitos += 1
-            arq = fontes.baixar(url, os.path.join(pasta, f"video_{feitos}.mp4"))
-            dur = duracao(arq)
-            if dur < vc.get("minutos_min", 12) * 60:
+            dur = duracao(url)  # o ffprobe lê só o cabeçalho do arquivo remoto
+            if dur < minimo:
                 raise ValueError(f"curto demais ({dur/60:.1f} min)")
-            segs = transcrever(arq, os.path.join(pasta, f"transcricao_{feitos}.json"))
+            if dur > 90 * 60:
+                raise ValueError(f"longo demais ({dur/60:.0f} min)")
+            print(f"[videos] usando: {c['titulo']} ({c['data']}, {dur/60:.0f} min)", flush=True)
+            transcritos += 1
+            arq = fontes.baixar(url, os.path.join(pasta, f"video_{transcritos}.mp4"))
+            segs = transcrever(arq, os.path.join(pasta, f"transcricao_{transcritos}.json"))
             palavras = sum(len(s["texto"].split()) for s in segs)
-            if palavras < dur / 60 * 60:  # menos de ~60 palavras/min = pouca conversa
-                raise ValueError(f"pouca fala ({palavras} palavras)")
+            if palavras < dur / 60 * 70:  # menos de ~70 palavras/min = pouca conversa
+                raise ValueError(f"pouca fala ({palavras} palavras em {dur/60:.0f} min)")
         except Exception as e:
             print(f"[videos] descartado {c['id']}: {e}", flush=True)
             estado.setdefault("descartados", []).append(c["guid"])
