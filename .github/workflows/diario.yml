@@ -3,6 +3,7 @@ name: Publicação diária
 on:
   schedule:
     - cron: "30 7 * * *"   # 04:30 em Brasília, todos os dias
+    - cron: "45 9 * * *"   # 06:45 — reserva, só age se a das 04:30 não rodou
   workflow_dispatch:
     inputs:
       sem_upload:
