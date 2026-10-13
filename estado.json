@@ -75,9 +75,36 @@
         }
       ],
       "sem_upload": false
+    },
+    "nasa-video:GSFC_20251210_NSL_Moon_Mars": {
+      "data": "2026-10-13",
+      "titulo": "NASA Science Live: Inside NASA’s Prep for the Moon, Mars, and the Search for Life",
+      "fonte": "NASA",
+      "videos": [
+        {
+          "nome": "longo",
+          "id": "oo126LYFFd8",
+          "publica_em": "2026-10-14T22:00:00.000Z",
+          "titulo": "Pesquisando mundos oceânicos e vida em fontes hidrotermais na Islândia"
+        },
+        {
+          "nome": "short1",
+          "id": "hu03pA7_L7s",
+          "publica_em": "2026-10-14T11:45:00.000Z",
+          "titulo": "Como a Terra prepara cientistas para explorar a Lua e Marte #Shorts"
+        },
+        {
+          "nome": "short2",
+          "id": "eURJ4W5vQXA",
+          "publica_em": "2026-10-14T15:15:00.000Z",
+          "titulo": "O que é o radar de penetração no solo usado na Lua? #Shorts"
+        }
+      ],
+      "sem_upload": false
     }
   },
   "ultima_fonte": "Houston We Have a Podcast",
   "publicacoes": [],
-  "ultimo_dia_agendado": "2026-10-13"
+  "ultimo_dia_agendado": "2026-10-14",
+  "ultima_busca": "NASA Science Live"
 }
