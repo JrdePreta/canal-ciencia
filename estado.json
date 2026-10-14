@@ -101,10 +101,48 @@
         }
       ],
       "sem_upload": false
+    },
+    "nasa-video:iss072m260421609NASA_Astronaut_Nick_Hague_Answers_Thomas_Edison_Energy_Smart_Charter_School_Student_Questions_250211": {
+      "data": "2026-10-14",
+      "titulo": "NASA Astronaut Nick Hague Answers Thomas Edison Energy Smart Charter School Student Questions – Tuesday, February 11, 2025",
+      "fonte": "NASA",
+      "videos": [
+        {
+          "nome": "longo",
+          "id": "GekssWty3m8",
+          "publica_em": "2026-10-15T22:00:00.000Z",
+          "titulo": "Astronauta Nick Hague Responde a Alunos da Estação Espacial"
+        },
+        {
+          "nome": "short1",
+          "id": "kZRFqV9EOHg",
+          "publica_em": "2026-10-15T11:45:00.000Z",
+          "titulo": "O que acontece se você encher um balão no espaço? #Shorts"
+        },
+        {
+          "nome": "short2",
+          "id": "8pF1eTlm8kI",
+          "publica_em": "2026-10-15T15:15:00.000Z",
+          "titulo": "O treinamento secreto para ir para o espaço #Shorts"
+        },
+        {
+          "nome": "short3",
+          "id": "wwVh39FoGOo",
+          "publica_em": "2026-10-15T20:30:00.000Z",
+          "titulo": "O momento mais assustador de um astronauta #Shorts"
+        },
+        {
+          "nome": "short4",
+          "id": "jPsYorZE--M",
+          "publica_em": "2026-10-16T00:00:00.000Z",
+          "titulo": "O futuro da Estação Espacial e a Lua #Shorts"
+        }
+      ],
+      "sem_upload": false
     }
   },
   "ultima_fonte": "Houston We Have a Podcast",
   "publicacoes": [],
-  "ultimo_dia_agendado": "2026-10-14",
-  "ultima_busca": "NASA Science Live"
+  "ultimo_dia_agendado": "2026-10-15",
+  "ultima_busca": "student questions"
 }
