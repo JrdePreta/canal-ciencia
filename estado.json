@@ -139,10 +139,48 @@
         }
       ],
       "sem_upload": false
+    },
+    "nasa-video:iss075m262941405_CSA_Astronaut_Discusses_Life_in_Space_With_Spacebound_Canadian_Space_Industry_Event_261021": {
+      "data": "2026-11-01",
+      "titulo": "CSA Astronaut Discusses Life in Space With “Spacebound” Canadian Space Industry Event  - Wednesday, October 21, 2026",
+      "fonte": "NASA",
+      "videos": [
+        {
+          "nome": "longo",
+          "id": "g8Z5_Op7coE",
+          "publica_em": "2026-11-01T22:00:00.000Z",
+          "titulo": "Como é viver e trabalhar na Estação Espacial Internacional?"
+        },
+        {
+          "nome": "short1",
+          "id": "ho4xJNuSBIY",
+          "publica_em": "2026-11-02T11:45:00.000Z",
+          "titulo": "O que mais choca um astronauta ao olhar a Terra? #Shorts"
+        },
+        {
+          "nome": "short2",
+          "id": "mRELmCXhBCs",
+          "publica_em": "2026-11-02T15:15:00.000Z",
+          "titulo": "A difícil adaptação ao viver sem gravidade #Shorts"
+        },
+        {
+          "nome": "short3",
+          "id": "DdxzDU6Y9SI",
+          "publica_em": "2026-11-01T20:30:00.000Z",
+          "titulo": "O que a órbita da Terra revela sobre o clima? #Shorts"
+        },
+        {
+          "nome": "short4",
+          "id": "-AWh9lkrmDw",
+          "publica_em": "2026-11-02T00:00:00.000Z",
+          "titulo": "Como é a sensação de ser lançado ao espaço? #Shorts"
+        }
+      ],
+      "sem_upload": false
     }
   },
   "ultima_fonte": "Houston We Have a Podcast",
   "publicacoes": [],
-  "ultimo_dia_agendado": "2026-10-15",
-  "ultima_busca": "student questions"
+  "ultimo_dia_agendado": "2026-11-02",
+  "ultima_busca": "discuss life in space"
 }
