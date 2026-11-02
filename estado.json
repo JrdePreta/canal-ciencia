@@ -177,10 +177,52 @@
         }
       ],
       "sem_upload": false
+    },
+    "nasa-video:iss075m262931759_U.S._Spacewalks_100_and_101_Preview_News_Conference_261020": {
+      "data": "2026-11-02",
+      "titulo": "U.S. Spacewalks 100 and 101 Preview News Conference – Tuesday, October 20, 2026",
+      "fonte": "NASA",
+      "videos": [
+        {
+          "nome": "longo",
+          "id": "uTB51qIP6po",
+          "publica_em": "2026-11-03T22:00:00.000Z",
+          "titulo": "Como astronautas instalam painéis solares gigantes na ISS"
+        },
+        {
+          "nome": "short1",
+          "id": "0HlaR1ikzGM",
+          "publica_em": "2026-11-03T11:45:00.000Z",
+          "titulo": "Como carregar 340 kg no espaço sem gravidade? #Shorts"
+        },
+        {
+          "nome": "short2",
+          "id": "9rHVY1wmJ3U",
+          "publica_em": "2026-11-03T15:15:00.000Z",
+          "titulo": "Por que astronautas trabalham no escuro ao trocar cabos? #Shorts"
+        },
+        {
+          "nome": "short3",
+          "id": "AuFVUtzQtWU",
+          "publica_em": "2026-11-03T20:30:00.000Z",
+          "titulo": "Trajes espaciais: naves individuais que estão envelhecendo #Shorts"
+        },
+        {
+          "nome": "short4",
+          "id": "VS0h6aX1wu4",
+          "publica_em": "2026-11-04T00:00:00.000Z",
+          "titulo": "Como monitorar radiação solar em caminhadas espaciais? #Shorts"
+        }
+      ],
+      "sem_upload": false
     }
   },
   "ultima_fonte": "Houston We Have a Podcast",
   "publicacoes": [],
-  "ultimo_dia_agendado": "2026-11-02",
-  "ultima_busca": "discuss life in space"
+  "ultimo_dia_agendado": "2026-11-03",
+  "ultima_busca": "news conference",
+  "descartados": [
+    "nasa-video:KSC-20261023-VP-RTD01-001-ARTEMIS-ACCELERATION-CONFERENCE-PROGRAM-1080-M27955",
+    "nasa-video:KSC-20261023-VP-RTD01-001-ARTEMIS-ACCELERATION-CONFERENCE-PROGRAM-4k-M27955"
+  ]
 }
