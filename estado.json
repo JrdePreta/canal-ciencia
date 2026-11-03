@@ -215,12 +215,50 @@
         }
       ],
       "sem_upload": false
+    },
+    "nasa-video:art002m1501061829_Artemis_II_Crew_Discusses_Historic_Moon_Mission_at_Post-Flight_News_Conference_250416": {
+      "data": "2026-11-03",
+      "titulo": "Artemis II Crew Discusses Historic Moon Mission at Post-Flight News Conference – Thursday, April 16, 2026",
+      "fonte": "NASA",
+      "videos": [
+        {
+          "nome": "longo",
+          "id": "qtKPrJ9TGeE",
+          "publica_em": "2026-11-04T22:00:00.000Z",
+          "titulo": "Astronautas da Artemis II Revelam os Desafios da Missão à Lua"
+        },
+        {
+          "nome": "short1",
+          "id": "D9Q7kXqW6uc",
+          "publica_em": "2026-11-04T11:45:00.000Z",
+          "titulo": "Alarme de Incêndio a 130 Mil Km da Terra! #Shorts"
+        },
+        {
+          "nome": "short2",
+          "id": "SzHGt4Qd-YE",
+          "publica_em": "2026-11-04T15:15:00.000Z",
+          "titulo": "A Sensação de Saltar de um Arranha-Céu de Costas #Shorts"
+        },
+        {
+          "nome": "short3",
+          "id": "eemb0fAFLOQ",
+          "publica_em": "2026-11-04T20:30:00.000Z",
+          "titulo": "O Gelado Mistério do Banheiro Espacial na Artemis II #Shorts"
+        },
+        {
+          "nome": "short4",
+          "id": "MSpbD4wA1z0",
+          "publica_em": "2026-11-05T00:00:00.000Z",
+          "titulo": "A Separação da Nave Espacial: 'Ou Separou ou Explodiu!' #Shorts"
+        }
+      ],
+      "sem_upload": false
     }
   },
   "ultima_fonte": "Houston We Have a Podcast",
   "publicacoes": [],
-  "ultimo_dia_agendado": "2026-11-03",
-  "ultima_busca": "news conference",
+  "ultimo_dia_agendado": "2026-11-04",
+  "ultima_busca": "Artemis II crew",
   "descartados": [
     "nasa-video:KSC-20261023-VP-RTD01-001-ARTEMIS-ACCELERATION-CONFERENCE-PROGRAM-1080-M27955",
     "nasa-video:KSC-20261023-VP-RTD01-001-ARTEMIS-ACCELERATION-CONFERENCE-PROGRAM-4k-M27955"
