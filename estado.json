@@ -253,12 +253,50 @@
         }
       ],
       "sem_upload": false
+    },
+    "nasa-video:20250324_NSL_EZIE": {
+      "data": "2026-11-04",
+      "titulo": "NASA Science Live: Aurora Glow, Electric Flow & the EZIE Mission [Episode #63]",
+      "fonte": "NASA",
+      "videos": [
+        {
+          "nome": "longo",
+          "id": "JC_Jc0il958",
+          "publica_em": "2026-11-05T22:00:00.000Z",
+          "titulo": "Como a eletricidade secreta das auroras afeta a Terra"
+        },
+        {
+          "nome": "short1",
+          "id": "NiSQhydArco",
+          "publica_em": "2026-11-05T11:45:00.000Z",
+          "titulo": "Como controlar satélites no espaço sem propulsor #Shorts"
+        },
+        {
+          "nome": "short2",
+          "id": "Lp7FXYoVTws",
+          "publica_em": "2026-11-05T15:15:00.000Z",
+          "titulo": "1 milhão de amperes no céu: o perigo das auroras #Shorts"
+        },
+        {
+          "nome": "short3",
+          "id": "ahYlojOnEKc",
+          "publica_em": "2026-11-05T20:30:00.000Z",
+          "titulo": "O truque físico para girar satélites no espaço #Shorts"
+        },
+        {
+          "nome": "short4",
+          "id": "SONRNd-_fD0",
+          "publica_em": "2026-11-06T00:00:00.000Z",
+          "titulo": "O eclipse que mudou a vida de uma cientista #Shorts"
+        }
+      ],
+      "sem_upload": false
     }
   },
   "ultima_fonte": "Houston We Have a Podcast",
   "publicacoes": [],
-  "ultimo_dia_agendado": "2026-11-04",
-  "ultima_busca": "Artemis II crew",
+  "ultimo_dia_agendado": "2026-11-05",
+  "ultima_busca": "NASA Science Live",
   "descartados": [
     "nasa-video:KSC-20261023-VP-RTD01-001-ARTEMIS-ACCELERATION-CONFERENCE-PROGRAM-1080-M27955",
     "nasa-video:KSC-20261023-VP-RTD01-001-ARTEMIS-ACCELERATION-CONFERENCE-PROGRAM-4k-M27955"
