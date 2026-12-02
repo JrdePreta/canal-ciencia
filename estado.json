@@ -291,12 +291,50 @@
         }
       ],
       "sem_upload": false
+    },
+    "nasa-video:iss072m260101728_NASA_Astronaut_Don_Pettit_Answers_Hawthorne_Elementary_Student_Questions_250110": {
+      "data": "2026-12-02",
+      "titulo": "NASA Astronaut Don Pettit Answers Hawthorne Elementary Student Questions – Friday, January 10, 2025",
+      "fonte": "NASA",
+      "videos": [
+        {
+          "nome": "longo",
+          "id": "jBEdOlaLup0",
+          "publica_em": "2026-12-02T22:00:00.000Z",
+          "titulo": "Como é Viver na Estação Espacial? Astronauta Responde Alunos"
+        },
+        {
+          "nome": "short1",
+          "id": "QDeGhXOZupI",
+          "publica_em": "2026-12-02T11:45:00.000Z",
+          "titulo": "Uma Roupa de 120 kg Tem Peso no Espaço? #Shorts"
+        },
+        {
+          "nome": "short2",
+          "id": "8ZsxISpWMzg",
+          "publica_em": "2026-12-02T15:15:00.000Z",
+          "titulo": "Por Que a NASA Cultiva Alface na Estação Espacial? #Shorts"
+        },
+        {
+          "nome": "short3",
+          "id": "173lTzeqQoY",
+          "publica_em": "2026-12-02T20:30:00.000Z",
+          "titulo": "O Maior Desafio para se Tornar um Astronauta #Shorts"
+        },
+        {
+          "nome": "short4",
+          "id": "ULFKmLi8bQA",
+          "publica_em": "2026-12-03T00:00:00.000Z",
+          "titulo": "Como os Astronautas Dormem Sem Gravidade? #Shorts"
+        }
+      ],
+      "sem_upload": false
     }
   },
   "ultima_fonte": "Houston We Have a Podcast",
   "publicacoes": [],
-  "ultimo_dia_agendado": "2026-11-05",
-  "ultima_busca": "NASA Science Live",
+  "ultimo_dia_agendado": "2026-12-02",
+  "ultima_busca": "student questions",
   "descartados": [
     "nasa-video:KSC-20261023-VP-RTD01-001-ARTEMIS-ACCELERATION-CONFERENCE-PROGRAM-1080-M27955",
     "nasa-video:KSC-20261023-VP-RTD01-001-ARTEMIS-ACCELERATION-CONFERENCE-PROGRAM-4k-M27955"
