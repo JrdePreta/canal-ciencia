@@ -7,10 +7,19 @@ import argparse
 import difflib
 import json
 import re
+import subprocess
 import sys
 import unicodedata
 
+import numpy as np
 from faster_whisper import WhisperModel
+
+
+def carregar_audio(caminho, taxa=16000):
+    """Decodifica com o ffmpeg (evita incompatibilidades da biblioteca PyAV usada pelo faster-whisper)."""
+    bruto = subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error", "-i", caminho, "-f", "s16le", "-ac", "1",
+                            "-ar", str(taxa), "-"], capture_output=True, check=True).stdout
+    return np.frombuffer(bruto, np.int16).astype(np.float32) / 32768.0
 
 
 def norm(s):
@@ -36,7 +45,7 @@ def main():
 
     modelo = WhisperModel(a.modelo, device="cpu", compute_type="int8")
     segmentos, info = modelo.transcribe(
-        a.audio, language=a.idioma, word_timestamps=True, beam_size=5, vad_filter=False,
+        carregar_audio(a.audio), language=a.idioma, word_timestamps=True, beam_size=5, vad_filter=False,
         condition_on_previous_text=False,
     )
     reco = []
