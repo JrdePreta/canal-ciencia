@@ -190,6 +190,16 @@ def _validar(plano, segs, cfg):
     for t in [plano["video_longo"], *plano["shorts"]]:
         t["seg_inicio"] = max(0, min(n - 1, int(t["seg_inicio"])))
         t["seg_fim"] = max(t["seg_inicio"], min(n - 1, int(t["seg_fim"])))
+    # Vídeo longo curto demais (a IA errou o trecho): usa a maior conversa contínua desde o começo, até o máximo
+    vl = cfg["video_longo"]
+    lv = plano["video_longo"]
+    if _dur(lv, segs) < vl["minutos_min"] * 60 * 0.75:
+        print(f"[plano] trecho do vídeo longo com {_dur(lv, segs):.0f}s; usando o começo do episódio.", flush=True)
+        ini = 0
+        fim = ini
+        while fim + 1 < n and segs[fim + 1]["fim"] - segs[ini]["inicio"] <= vl["minutos_max"] * 60:
+            fim += 1
+        lv["seg_inicio"], lv["seg_fim"] = ini, fim
     # Ajusta Shorts longos demais cortando segmentos do fim (limite de 60 s para garantir formato Short)
     for t in plano["shorts"]:
         while _dur(t, segs) > sh["segundos_max"] + 1 and t["seg_fim"] > t["seg_inicio"]:
