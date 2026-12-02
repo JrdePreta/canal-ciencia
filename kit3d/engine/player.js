@@ -808,7 +808,7 @@ function construirCena(def) {
 }
 
 const cenas = sb.cenas.map((c, i) => {
-  try { return construirCena(c); } catch (e) { throw new Error(`Cena ${i + 1} (${c.inicio}s): ${e.message}`); }
+  try { return construirCena(c); } catch (e) { throw new Error(`Cena ${i + 1} (${c.inicio}s): ${e.message} [${ondeErro(e)}]`); }
 });
 
 // ---------- trajetórias e posições (funções puras de t) ----------
@@ -994,7 +994,12 @@ function cenaEm(t) {
   return r;
 }
 
+// onde no motor o erro aconteceu (arquivo:linha), para o log dizer o que a cena tinha de errado
+const ondeErro = (e) => ((e?.stack || '').split('\n').find((l) => /\.js:\d+/.test(l)) || '').replace(/^.*\/(\w+\.js:\d+):\d+\)?$/, '$1');
 window.renderAt = (t) => {
+  try { desenhar(t); } catch (e) { throw new Error(`${e.message} [t=${Number(t).toFixed(2)}s, ${ondeErro(e)}]`); }
+};
+function desenhar(t) {
   t = clamp(t, 0, DUR);
   const cena = cenaEm(t);
   if (cena !== cenaAtiva) {
