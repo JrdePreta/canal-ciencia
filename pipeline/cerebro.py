@@ -102,9 +102,14 @@ def gerar_json(cfg, api_key, sistema, prompt, max_tokens=32000):
                 ultimo = e
                 msg = str(e)
                 print(f"[gemini] {modelo} tentativa {tentativa + 1} falhou: {msg[:160]}", flush=True)
-                if "429" in msg or "RESOURCE_EXHAUSTED" in msg or "404" in msg or "NOT_FOUND" in msg:
+                if "404" in msg or "NOT_FOUND" in msg:
                     break
-                time.sleep(10 * (tentativa + 1))
+                if "429" in msg or "RESOURCE_EXHAUSTED" in msg:
+                    if "PerDay" in msg or tentativa >= 1:
+                        break  # cota do dia (ou insistente): tenta o próximo modelo
+                    time.sleep(65)  # cota por minuto: espera ela liberar
+                    continue
+                time.sleep(20 * (tentativa + 1))
     raise RuntimeError(f"Gemini falhou em todos os modelos: {ultimo}")
 
 

@@ -163,6 +163,92 @@ def _arrumar(sb, duracao):
     return sb
 
 
+_CAT = None
+
+
+def _catalogo():
+    global _CAT
+    if _CAT is None:
+        c = _json(os.path.join(KIT, "catalog", "catalog.json"))
+        _CAT = {
+            "assets": {a["id"]: a for a in c["scenery"]},
+            "presets": {p["id"] for p in c["characters"]},
+            "clips": {k["id"] for k in c["clips"]},
+            "expressoes": set(c["expressions"]),
+        }
+    return _CAT
+
+
+_SINONIMOS_EXPR = {"serious": "neutral", "calm": "neutral", "curious": "thinking", "excited": "happy", "smile": "happy",
+                   "smiling": "happy", "amazed": "surprised", "shocked": "surprised", "scared": "worried",
+                   "confused": "thinking", "proud": "happy", "tired": "sleepy", "concerned": "worried"}
+_SINONIMOS_CLIP = {"speak": "talk", "explain": "talk", "talking": "talk", "jump": "cheer", "celebrate": "cheer",
+                   "look": "look_around", "kneel": "crouch", "pointing": "point", "waving": "wave", "thinking": "think",
+                   "stand": "idle", "float": "idle", "fly": "idle"}
+_PESADOS = {"casa_simples", "casa_colonial", "sobrado", "casa_moderna", "predio_apartamentos", "arranha_ceu", "loja",
+            "galpao", "ponte_viga", "rua_reta", "cruzamento", "chao", "campo_futebol", "torre_lancamento", "cratera"}
+
+
+def _consertar(sb):
+    """Corrige sozinho os erros bobos mais comuns da IA (nome inexistente, alvo perdido, cena parada),
+    para gastar menos chamadas da IA (e menos cota)."""
+    cat = _catalogo()
+    for c in sb.get("cenas", []):
+        a, b = float(c["inicio"]), float(c["fim"])
+        objs = [o for o in c.get("objetos", []) if isinstance(o, dict) and o.get("asset") in cat["assets"]]
+        for o in objs:
+            if o.get("variante") and o["variante"] not in cat["assets"][o["asset"]].get("variants", []):
+                o.pop("variante")
+        c["objetos"] = objs
+        chars = [p for p in c.get("personagens", []) if isinstance(p, dict)]
+        for p in chars:
+            if p.get("preset") not in cat["presets"]:
+                p["preset"] = "cientista"
+            for ac in p.get("acoes", []):
+                if ac.get("clip") not in cat["clips"]:
+                    ac["clip"] = _SINONIMOS_CLIP.get(str(ac.get("clip")).lower(), "idle")
+                if ac.get("expressao") and ac["expressao"] not in cat["expressoes"]:
+                    ac["expressao"] = _SINONIMOS_EXPR.get(str(ac["expressao"]).lower(), "neutral")
+        c["personagens"] = chars
+        ids = [x.get("id") for x in objs + chars if x.get("id")]
+        cam = c.get("camera") or {}
+        if cam.get("tipo", "enquadrar") == "enquadrar" and cam.get("alvo") not in ids and ids:
+            cam.update({"tipo": "enquadrar", "alvo": (chars or objs)[0]["id"]})
+            cam.setdefault("plano", "medio" if chars else "geral")
+            c["camera"] = cam
+        for f in c.get("fluxos", []):
+            for k in ("origem", "destino"):
+                if isinstance(f.get(k), dict) and f[k].get("ancora") not in ids:
+                    f.pop(k)
+        c["fluxos"] = [f for f in c.get("fluxos", []) if f.get("origem") or f.get("caminho")]
+        c["elementos"] = [e for e in c.get("elementos", []) if not e.get("ancora") or e["ancora"] in ids]
+
+        # densidade: cada cena precisa de pelo menos 2 tipos de animação (mesma conta do validador)
+        tipos = set()
+        if any(o.get("movimentos") for o in objs) or any(p.get("movimentos") for p in chars):
+            tipos.add("movimento")
+        if c.get("fluxos") or c.get("rastros"):
+            tipos.add("fluxo")
+        if any(o.get("anim") or "aparece" in o or "some" in o or o.get("etapa") for o in objs):
+            tipos.add("transformação")
+        if any(cat["assets"][o["asset"]].get("update") for o in objs):
+            tipos.add("máquina")
+        if any(ac.get("clip") not in ("talk", "idle", "look_around") for p in chars for ac in p.get("acoes", [])):
+            tipos.add("ação")
+        if len(tipos) < 2 and chars and "ação" not in tipos:
+            chars[0].setdefault("acoes", []).append({"clip": "point", "de": round(a + 0.3, 2), "ate": round(min(b, a + 2.6), 2),
+                                                     "camada": 1, "mascara": ["armR"]})
+            tipos.add("ação")
+        if len(tipos) < 2:
+            leve = next((o for o in objs if o["asset"] not in _PESADOS and not o.get("anim")), None)
+            if leve:
+                leve["anim"] = {"oscila": {"eixo": "y", "amp": 0.15, "freq": 0.35}}
+                tipos.add("transformação")
+        if c.get("camera", {}).get("tipo", "enquadrar") == "enquadrar" and not c["camera"].get("deriva"):
+            c["camera"]["deriva"] = 10 if int(a) % 2 else -10
+    return sb
+
+
 def storyboard_ia(projeto, pauta, duracao, cfg, chave, tentativas=3):
     pasta = os.path.join(KIT, projeto)
     frases = _json(os.path.join(pasta, "frases.json"))
@@ -174,7 +260,7 @@ def storyboard_ia(projeto, pauta, duracao, cfg, chave, tentativas=3):
             print(f"[3d] storyboard tentativa {k + 1}: {str(e)[:200]}", flush=True)
             sb, erros = None, None
             continue
-        sb = _arrumar(sb, duracao)
+        sb = _consertar(_arrumar(sb, duracao))
         _salvar(os.path.join(pasta, "storyboard.json"), sb)
         ok, erros, _ = validar(projeto)
         if ok:
