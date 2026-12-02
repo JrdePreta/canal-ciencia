@@ -309,6 +309,9 @@ def storyboard_ia(projeto, pauta, duracao, cfg, chave, tentativas=3):
                 return True
             erros = [f"O motor falhou ao desenhar: {msg}"]
         print(f"[3d] storyboard tentativa {k + 1} reprovado: {len(erros)} erro(s): {erros[:3]}", flush=True)
+    if sb is not None and erros and "motor" in str(erros[0]):
+        # registra o storyboard que travou o motor (sem segredos), para dar para corrigir o motor depois
+        print("[3d] storyboard que travou o motor: " + json.dumps(sb, ensure_ascii=False, separators=(",", ":"))[:12000], flush=True)
     return False
 
 
