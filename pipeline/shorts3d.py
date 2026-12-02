@@ -53,12 +53,9 @@ def validar(projeto):
     return r["ok"], r["erros"], r["avisos"]
 
 
-def testar_motor(projeto, instante=1.0):
-    """Desenha um quadro no navegador para pegar erros que só aparecem no motor."""
-    pasta = os.path.join(KIT, projeto, "render")
-    os.makedirs(pasta, exist_ok=True)
-    cod, saida = _node("tools/render.mjs", projeto, "--capa", str(instante), "--cpu",
-                       "--saida", os.path.join(pasta, "teste.png"), timeout=300)
+def testar_motor(projeto):
+    """Desenha 2 quadros de cada cena no navegador para pegar erros que só aparecem no motor."""
+    cod, saida = _node("tools/render.mjs", projeto, "--quadros", "--cpu", timeout=600)
     return cod == 0, saida.strip()[-600:]
 
 
@@ -189,9 +186,49 @@ _PESADOS = {"casa_simples", "casa_colonial", "sobrado", "casa_moderna", "predio_
             "galpao", "ponte_viga", "rua_reta", "cruzamento", "chao", "campo_futebol", "torre_lancamento", "cratera"}
 
 
+def _sem_nulos(x):
+    """Tira campos null/vazios que a IA às vezes escreve (o motor quebra ao ler um null)."""
+    if isinstance(x, dict):
+        return {k: _sem_nulos(v) for k, v in x.items() if v is not None}
+    if isinstance(x, list):
+        return [_sem_nulos(v) for v in x if v is not None]
+    return x
+
+
+def _vet(v, tamanhos=(2, 3)):
+    return isinstance(v, list) and len(v) in tamanhos and all(isinstance(n, (int, float)) for n in v)
+
+
+def _limpar_listas(x):
+    """Remove movimentos, viradas e keyframes malformados (o motor lê x[0] e quebra)."""
+    if "pos" in x and not _vet(x["pos"]):
+        x["pos"] = [0, 0, 0]
+    x["movimentos"] = [m for m in x.get("movimentos", []) if isinstance(m, dict) and _vet(m.get("para"))
+                       and isinstance(m.get("de"), (int, float)) and isinstance(m.get("ate"), (int, float)) and m["ate"] > m["de"]]
+    if not x["movimentos"]:
+        x.pop("movimentos")
+    if "viraPara" in x:
+        x["viraPara"] = [v for v in x["viraPara"] if isinstance(v, dict) and "em" in v and v.get("alvo") is not None]
+    for k in ("etapa",):
+        if k in x and not (isinstance(x[k], list) and x[k] and all(isinstance(p, list) and len(p) == 2 for p in x[k])):
+            x.pop(k)
+    an = x.get("anim")
+    if isinstance(an, dict):
+        if "pos" in an and not (isinstance(an["pos"], list) and an["pos"] and all(isinstance(p, list) and len(p) == 2 and _vet(p[1], (3,)) for p in an["pos"])):
+            an.pop("pos")
+        for k in ("giro", "escala"):
+            if k in an and not (isinstance(an[k], list) and an[k] and all(isinstance(p, list) and len(p) == 2 for p in an[k])):
+                an.pop(k)
+        if not an:
+            x.pop("anim")
+    elif "anim" in x:
+        x.pop("anim")
+
+
 def _consertar(sb):
-    """Corrige sozinho os erros bobos mais comuns da IA (nome inexistente, alvo perdido, cena parada),
+    """Corrige sozinho os erros bobos mais comuns da IA (nome inexistente, alvo perdido, cena parada, null),
     para gastar menos chamadas da IA (e menos cota)."""
+    sb.update(_sem_nulos(sb))
     cat = _catalogo()
     for c in sb.get("cenas", []):
         a, b = float(c["inicio"]), float(c["fim"])
@@ -210,6 +247,8 @@ def _consertar(sb):
                 if ac.get("expressao") and ac["expressao"] not in cat["expressoes"]:
                     ac["expressao"] = _SINONIMOS_EXPR.get(str(ac["expressao"]).lower(), "neutral")
         c["personagens"] = chars
+        for x in objs + chars:
+            _limpar_listas(x)
         ids = [x.get("id") for x in objs + chars if x.get("id")]
         cam = c.get("camera") or {}
         if cam.get("tipo", "enquadrar") == "enquadrar" and cam.get("alvo") not in ids and ids:
@@ -221,7 +260,7 @@ def _consertar(sb):
                 if isinstance(f.get(k), dict) and f[k].get("ancora") not in ids:
                     f.pop(k)
         c["fluxos"] = [f for f in c.get("fluxos", []) if f.get("origem") or f.get("caminho")]
-        c["elementos"] = [e for e in c.get("elementos", []) if not e.get("ancora") or e["ancora"] in ids]
+        c["elementos"] = [e for e in c.get("elementos", []) if (e.get("ancora") in ids) or (not e.get("ancora") and _vet(e.get("pos"), (2,)))]
 
         # densidade: cada cena precisa de pelo menos 2 tipos de animação (mesma conta do validador)
         tipos = set()
