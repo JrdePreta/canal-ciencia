@@ -29,7 +29,7 @@ env:
 jobs:
   preparar:
     runs-on: ubuntu-latest
-    timeout-minutes: 200
+    timeout-minutes: 330
     outputs:
       continuar: ${{ steps.prep.outputs.continuar }}
       shorts: ${{ steps.prep.outputs.shorts }}
