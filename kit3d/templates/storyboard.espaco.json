@@ -1,0 +1,379 @@
+{
+ "versao": 1,
+ "titulo": "Por que a Lua tem tantas crateras?",
+ "formato": {
+  "largura": 720,
+  "altura": 1280,
+  "fps": 24
+ },
+ "duracao": 13.6,
+ "audio": "narracao.wav",
+ "palavras": "palavras.json",
+ "legendas": {
+  "ativo": true,
+  "palavrasPorBloco": 1
+ },
+ "ambiente": {
+  "horario": "dia",
+  "fundo": "espaco"
+ },
+ "cenas": [
+  {
+   "inicio": 0,
+   "fim": 4.4,
+   "objetos": [
+    {
+     "id": "cr1",
+     "asset": "cratera",
+     "variante": "grande",
+     "pos": [
+      0,
+      0,
+      -4
+     ]
+    },
+    {
+     "id": "cr2",
+     "asset": "cratera",
+     "pos": [
+      7,
+      0,
+      2
+     ],
+     "aparece": 2.0
+    },
+    {
+     "id": "rc",
+     "asset": "rocha",
+     "pos": [
+      -5,
+      0,
+      3
+     ]
+    },
+    {
+     "id": "met",
+     "asset": "asteroide",
+     "pos": [
+      9,
+      14,
+      -2
+     ],
+     "anim": {
+      "pos": [
+       [
+        0.2,
+        [
+         9,
+         14,
+         -2
+        ]
+       ],
+       [
+        2.0,
+        [
+         7,
+         0.5,
+         2
+        ]
+       ]
+      ]
+     },
+     "some": 2.0
+    }
+   ],
+   "personagens": [
+    {
+     "id": "ast",
+     "preset": "astronauta",
+     "pos": [
+      -1.5,
+      0,
+      4
+     ],
+     "viraPara": [
+      {
+       "em": 0,
+       "alvo": "camera"
+      },
+      {
+       "em": 1.9,
+       "alvo": "cr2"
+      }
+     ],
+     "acoes": [
+      {
+       "clip": "surprised",
+       "de": 2.0,
+       "ate": 4.2,
+       "expressao": "surprised"
+      }
+     ]
+    }
+   ],
+   "fluxos": [
+    {
+     "material": "fogo",
+     "origem": {
+      "ancora": "met",
+      "desloca": [
+       0,
+       1.5,
+       0
+      ]
+     },
+     "taxa": 30,
+     "de": 0.2,
+     "ate": 2.0
+    },
+    {
+     "material": "poeira",
+     "origem": [
+      7,
+      0.3,
+      2
+     ],
+     "taxa": 60,
+     "dispersao": 2,
+     "de": 2.0,
+     "ate": 3.2
+    }
+   ],
+   "efeitos": [
+    {
+     "tipo": "tremor",
+     "de": 2.0,
+     "ate": 2.6,
+     "intensidade": 0.5
+    }
+   ],
+   "camera": {
+    "tipo": "enquadrar",
+    "alvo": "ast",
+    "plano": "geral",
+    "angulo": 20,
+    "elevacao": 7,
+    "deriva": -12
+   },
+   "textos": [
+    {
+     "texto": "POR QUE A LUA É TÃO MARCADA?",
+     "de": 0.2,
+     "ate": 4.2,
+     "estilo": "titulo"
+    }
+   ]
+  },
+  {
+   "inicio": 4.4,
+   "fim": 9.1,
+   "transicao": "corte",
+   "objetos": [
+    {
+     "id": "mesa",
+     "asset": "forma",
+     "params": {
+      "tipo": "caixa",
+      "tamanho": [
+       4,
+       0.9,
+       1.4
+      ],
+      "cor": "#a9743f"
+     },
+     "pos": [
+      0,
+      0,
+      0.5
+     ]
+    },
+    {
+     "id": "terra",
+     "asset": "planeta",
+     "variante": "terra",
+     "params": {
+      "raio": 0.6
+     },
+     "pos": [
+      -1.5,
+      0.9,
+      0.4
+     ]
+    },
+    {
+     "id": "lua",
+     "asset": "planeta",
+     "variante": "lua",
+     "params": {
+      "raio": 0.25
+     },
+     "pos": [
+      1.5,
+      1.1,
+      0.4
+     ],
+     "anim": {
+      "oscila": {
+       "eixo": "y",
+       "amp": 0.15,
+       "freq": 0.4
+      }
+     }
+    }
+   ],
+   "personagens": [
+    {
+     "id": "cie",
+     "preset": "cientista",
+     "pos": [
+      0,
+      0,
+      2.3
+     ],
+     "viraPara": [
+      {
+       "em": 4.4,
+       "alvo": "camera"
+      }
+     ],
+     "acoes": [
+      {
+       "clip": "point",
+       "de": 4.6,
+       "ate": 8.8,
+       "params": {
+        "dir": "forward"
+       }
+      },
+      {
+       "clip": "talk",
+       "de": 4.4,
+       "ate": 9.1,
+       "fala": true,
+       "camada": 1,
+       "mascara": [
+        "head",
+        "face"
+       ],
+       "expressao": "happy"
+      }
+     ]
+    }
+   ],
+   "elementos": [
+    {
+     "tipo": "etiqueta",
+     "texto": "sem ar, sem chuva",
+     "ancora": "lua",
+     "alturaRel": 1.2,
+     "de": 5.6,
+     "ate": 9.0
+    }
+   ],
+   "camera": {
+    "tipo": "enquadrar",
+    "alvo": "cie",
+    "plano": "geral",
+    "angulo": 0,
+    "elevacao": 10,
+    "deriva": 8,
+    "aproxima": 0.9
+   },
+   "ambiente": {
+    "fundo": "interior"
+   }
+  },
+  {
+   "inicio": 9.1,
+   "fim": 13.6,
+   "transicao": "flash",
+   "objetos": [
+    {
+     "id": "lm",
+     "asset": "modulo_lunar",
+     "pos": [
+      -4,
+      0,
+      -3
+     ]
+    },
+    {
+     "id": "rv",
+     "asset": "rover",
+     "pos": [
+      6,
+      0,
+      0
+     ],
+     "movimentos": [
+      {
+       "de": 9.1,
+       "ate": 13.4,
+       "para": [
+        2,
+        4
+       ]
+      }
+     ]
+    }
+   ],
+   "personagens": [
+    {
+     "id": "ast",
+     "preset": "astronauta",
+     "pos": [
+      0,
+      0,
+      5
+     ],
+     "viraPara": [
+      {
+       "em": 9.1,
+       "alvo": "camera"
+      }
+     ],
+     "acoes": [
+      {
+       "clip": "wave",
+       "de": 9.3,
+       "ate": 13.4,
+       "expressao": "happy"
+      }
+     ]
+    }
+   ],
+   "fluxos": [
+    {
+     "material": "poeira",
+     "origem": {
+      "ancora": "rv",
+      "desloca": [
+       0,
+       0.2,
+       -1.4
+      ]
+     },
+     "taxa": 14,
+     "de": 9.1,
+     "ate": 13.4
+    }
+   ],
+   "camera": {
+    "tipo": "enquadrar",
+    "alvo": "ast",
+    "plano": "medio",
+    "angulo": 15,
+    "elevacao": 5,
+    "deriva": -10
+   },
+   "textos": [
+    {
+     "texto": "VOCÊ JÁ VIU ESSAS CRATERAS?",
+     "de": 9.4,
+     "ate": 13.6,
+     "estilo": "pergunta"
+    }
+   ]
+  }
+ ]
+}
