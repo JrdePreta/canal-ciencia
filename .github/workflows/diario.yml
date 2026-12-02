@@ -1,5 +1,10 @@
 name: Publicação diária
 
+# 1 vídeo longo (recorte legendado do episódio) + 5 Shorts em animação 3D (kit3d/), todo dia.
+#   preparar  -> episódio, transcrição, vídeo longo, roteiros, vozes e storyboards dos Shorts
+#   render    -> cada Short 3D renderiza numa máquina separada, ao mesmo tempo (é a parte demorada)
+#   publicar  -> agenda no YouTube o que ficou pronto (se um Short falhar, os outros saem mesmo assim)
+
 on:
   schedule:
     - cron: "30 7 * * *"   # 04:30 em Brasília, todos os dias
@@ -18,17 +23,33 @@ concurrency:
   group: diario
   cancel-in-progress: false
 
+env:
+  SEM_UPLOAD: ${{ github.event_name == 'workflow_dispatch' && inputs.sem_upload && '--sem-upload' || '' }}
+
 jobs:
-  publicar:
+  preparar:
     runs-on: ubuntu-latest
-    timeout-minutes: 300
+    timeout-minutes: 200
+    outputs:
+      continuar: ${{ steps.prep.outputs.continuar }}
+      shorts: ${{ steps.prep.outputs.shorts }}
+      data: ${{ steps.data.outputs.data }}
     steps:
       - uses: actions/checkout@v4
+
+      - id: data
+        run: echo "data=$(TZ=America/Sao_Paulo date +%F)" >> "$GITHUB_OUTPUT"
 
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           cache: pip
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: kit3d/package-lock.json
 
       - name: Instalar ffmpeg
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
@@ -39,6 +60,7 @@ jobs:
           mkdir -p assets/fonts
           [ -f assets/fonts/Anton-Regular.ttf ] || curl -sSLf -o assets/fonts/Anton-Regular.ttf \
             https://raw.githubusercontent.com/google/fonts/main/ofl/anton/Anton-Regular.ttf
+          cd kit3d && npm ci --no-audit --no-fund
 
       - name: Cache do modelo Whisper
         uses: actions/cache@v4
@@ -47,32 +69,128 @@ jobs:
           key: whisper-${{ hashFiles('config.yaml') }}
           restore-keys: whisper-
 
-      - name: Gerar e publicar
+      - name: Cache da voz grátis (Kokoro)
+        uses: actions/cache@v4
+        with:
+          path: kit3d/.voz
+          key: voz-kokoro-v1
+
+      - name: Instalar a voz grátis
+        working-directory: kit3d
+        run: node tools/voz.mjs instalar
+
+      - name: Preparar o lote do dia
+        id: prep
         env:
+          DATA_LOTE: ${{ steps.data.outputs.data }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+        run: python -m pipeline.main --etapa preparar $SEM_UPLOAD
+
+      - name: Guardar o lote para as próximas etapas
+        if: steps.prep.outputs.continuar == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: lote
+          retention-days: 2
+          path: |
+            saida/
+            kit3d/projects/
+            !saida/**/episodio.mp3
+            !saida/**/video_*.mp4
+            !kit3d/projects/**/render/
+
+  render:
+    needs: preparar
+    if: needs.preparar.outputs.continuar == 'true' && needs.preparar.outputs.shorts != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        short: ${{ fromJSON(needs.preparar.outputs.shorts) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: kit3d/package-lock.json
+
+      - name: Instalar ffmpeg e o motor 3D
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.sem_upload }}" = "true" ]; then
-            python -m pipeline.main --sem-upload
-          else
-            python -m pipeline.main
-          fi
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          cd kit3d && npm ci --no-audit --no-fund
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: lote
+
+      - name: Renderizar ${{ matrix.short }}
+        working-directory: kit3d
+        run: |
+          D=${{ needs.preparar.outputs.data }}
+          node tools/render.mjs projects/$D-${{ matrix.short }} --cpu --saida ../saida/$D/${{ matrix.short }}.mp4
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: video-${{ matrix.short }}
+          retention-days: 2
+          path: saida/${{ needs.preparar.outputs.data }}/${{ matrix.short }}.mp4
+
+  publicar:
+    needs: [preparar, render]
+    if: always() && needs.preparar.outputs.continuar == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Instalar dependências
+        run: pip install -r requirements.txt
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: lote
+
+      - name: Juntar os Shorts renderizados
+        uses: actions/download-artifact@v4
+        with:
+          pattern: video-*
+          merge-multiple: true
+          path: saida/${{ needs.preparar.outputs.data }}
+
+      - name: Agendar no YouTube
+        env:
+          DATA_LOTE: ${{ needs.preparar.outputs.data }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+        run: python -m pipeline.main --etapa publicar $SEM_UPLOAD
 
       - name: Guardar vídeos gerados (7 dias)
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: saida-${{ github.run_id }}
-          path: saida/
+          path: |
+            saida/
+            !saida/**/estado.json
           retention-days: 7
 
       - name: Salvar estado (episódios já usados)
-        if: success() && !(github.event_name == 'workflow_dispatch' && inputs.sem_upload)
+        if: success() && env.SEM_UPLOAD == ''
         run: |
           git config user.name "canal-bot"
           git config user.email "canal-bot@users.noreply.github.com"
           git add estado.json
-          git diff --cached --quiet || (git commit -m "estado: episódio processado em $(date +%F)" && git push)
+          git diff --cached --quiet || (git commit -m "estado: episódio processado em $(date +%F)" && git pull --rebase -q && git push)
