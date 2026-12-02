@@ -63,6 +63,51 @@ def _ia(cfg, api_key, sistema, prompt, nome, schema, max_tokens=8000):
     return fn(cfg, api_key, sistema, prompt, nome, schema, max_tokens)
 
 
+def _extrair_json(texto):
+    """Pega o primeiro objeto JSON de um texto (tolera ```json ... ``` em volta)."""
+    i = texto.find("{")
+    j = texto.rfind("}")
+    if i < 0 or j <= i:
+        raise ValueError("a resposta não tem JSON")
+    return json.loads(texto[i:j + 1])
+
+
+def gerar_json(cfg, api_key, sistema, prompt, max_tokens=32000):
+    """Pede à IA um objeto JSON sem schema fixo (usado para o storyboard das animações)."""
+    provedor = cfg["modelos"].get("provedor", "gemini")
+    if provedor == "claude":
+        import anthropic
+
+        cliente = anthropic.Anthropic(api_key=api_key)
+        with cliente.messages.stream(model=cfg["modelos"]["claude"], max_tokens=max_tokens, system=sistema,
+                                     messages=[{"role": "user", "content": prompt}]) as st:
+            resp = st.get_final_message()
+        return _extrair_json("".join(b.text for b in resp.content if b.type == "text"))
+
+    from google import genai
+    from google.genai import types
+
+    cliente = genai.Client(api_key=api_key)
+    config = types.GenerateContentConfig(system_instruction=sistema, response_mime_type="application/json",
+                                         max_output_tokens=max(max_tokens, 16000), temperature=0.5)
+    modelos = cfg["modelos"]["gemini"]
+    modelos = [modelos] if isinstance(modelos, str) else list(modelos)
+    ultimo = None
+    for modelo in modelos:
+        for tentativa in range(3):
+            try:
+                resp = cliente.models.generate_content(model=modelo, contents=prompt, config=config)
+                return _extrair_json(resp.text)
+            except Exception as e:
+                ultimo = e
+                msg = str(e)
+                print(f"[gemini] {modelo} tentativa {tentativa + 1} falhou: {msg[:160]}", flush=True)
+                if "429" in msg or "RESOURCE_EXHAUSTED" in msg or "404" in msg or "NOT_FOUND" in msg:
+                    break
+                time.sleep(10 * (tentativa + 1))
+    raise RuntimeError(f"Gemini falhou em todos os modelos: {ultimo}")
+
+
 def chave_api(cfg, ambiente):
     """Lê a chave certa do ambiente conforme o provedor escolhido."""
     if cfg["modelos"].get("provedor", "gemini") == "claude":
@@ -95,6 +140,19 @@ def planejar(segs, episodio, cfg, api_key):
         "ter uma ideia forte, curiosa ou emocionante, e ser fiel ao que foi dito. "
         "Títulos honestos: nada de afirmar o que o trecho não diz. Não use a marca NASA como se o canal fosse oficial."
     )
+    if sh.get("modo") == "3d":
+        prompt = (
+            f"Episódio: {episodio['titulo']} — {episodio['fonte']['nome']}\n"
+            f"Resumo do episódio: {episodio.get('resumo','')}\n\n"
+            f"Escolha UM trecho para vídeo longo entre {vl['minutos_min']} e {vl['minutos_max']} minutos — "
+            "a melhor conversa contínua do episódio.\n"
+            "Use os índices [n] dos segmentos. A duração é calculada do início do seg_inicio ao fim do seg_fim.\n\n"
+            f"TRANSCRIÇÃO:\n{transcricao}"
+        )
+        schema = {"type": "object", "properties": {"video_longo": TRECHO}, "required": ["video_longo"]}
+        plano = _ia(cfg, api_key, sistema, prompt, "registrar_plano", schema)
+        plano["shorts"] = []
+        return _validar(plano, segs, cfg)
     prompt = (
         f"Episódio: {episodio['titulo']} — {episodio['fonte']['nome']}\n"
         f"Resumo do episódio: {episodio.get('resumo','')}\n\n"
@@ -183,3 +241,67 @@ def plano_simulado(segs, cfg):
     shorts = [t(i, ate(i, cfg["shorts"]["segundos_max"]), f"short {k+1}")
               for k, i in enumerate(range(0, n, passo))][: cfg["shorts"]["quantidade"]]
     return {"video_longo": t(0, ate(0, cfg["video_longo"]["minutos_max"] * 60), "longo"), "shorts": shorts}
+
+
+PAUTA = {
+    "type": "object",
+    "properties": {
+        "titulo": {"type": "string", "description": "título em PT-BR, curioso e fiel, até 70 caracteres, sem clickbait enganoso"},
+        "descricao": {"type": "string", "description": "2-3 frases em PT-BR sobre o que o short explica"},
+        "tags": {"type": "array", "items": {"type": "string"}},
+        "gancho": {"type": "string", "description": "pergunta ou frase curtíssima (até 6 palavras, MAIÚSCULAS) que aparece escrita no começo"},
+        "pergunta_final": {"type": "string", "description": "pergunta fácil de responder nos comentários (até 8 palavras)"},
+        "narracao": {"type": "string", "description": "texto falado em PT-BR, só a fala, sem marcações"},
+        "fatos": {"type": "array", "items": {"type": "string"}, "description": "fatos do episódio usados (em PT-BR)"},
+        "segmentos": {"type": "array", "items": {"type": "integer"}, "description": "índices [n] da transcrição de onde vêm os fatos"},
+        "cenario": {"type": "string", "enum": ["espaco", "marte", "campo", "litoral", "interior", "cidade", "deserto", "floresta", "industrial"],
+                    "description": "onde a animação acontece"},
+    },
+    "required": ["titulo", "descricao", "tags", "gancho", "pergunta_final", "narracao", "fatos", "segmentos", "cenario"],
+}
+
+
+def pautas_3d(segs, episodio, cfg, api_key, evitar=()):
+    """Escolhe N ideias do episódio para Shorts animados em 3D e escreve a narração de cada um."""
+    sh = cfg["shorts"]
+    palavras_min = int(sh["segundos_min"] * 2.5)
+    palavras_max = int((sh["segundos_max"] - 4) * 2.5)
+    transcricao = "\n".join(f"[{s['i']}] {s['texto']}" for s in segs)
+    sistema = (
+        "Você é o roteirista-chefe de um canal brasileiro de divulgação científica que faz Shorts de ANIMAÇÃO 3D "
+        "(bonequinhos low-poly, foguetes, planetas) narrados em português. Cada Short explica UMA ideia que aparece no "
+        "episódio indicado. Regras: (1) só use fatos ditos no episódio ou conhecimento científico básico e consensual; "
+        "nada inventado, nada de números que não estejam na transcrição; (2) gancho nas primeiras 15 palavras, "
+        "frases curtas (até 15 palavras), fale com o espectador (você), cada frase puxa a próxima, uma virada perto do fim, "
+        "e termine pagando o gancho e fazendo a pergunta final; (3) escrito para ser falado por voz sintética: números por "
+        "extenso, sem siglas difíceis, sem parênteses, travessões ou emojis; nomes em inglês só se forem indispensáveis; "
+        "(4) não diga 'oi pessoal', nome do canal, nem que o vídeo é da NASA; pode citar que a informação vem de "
+        "astronautas, cientistas ou engenheiros da NASA; (5) cada ideia tem que ser visual: algo que dá para MOSTRAR "
+        "acontecendo em animação (foguete subindo, astronauta andando na Lua, planeta girando, satélite em órbita, "
+        "rover em Marte, comparação de tamanhos)."
+    )
+    prompt = (
+        f"Episódio: {episodio['titulo']} — {episodio['fonte']['nome']}\n"
+        f"Resumo do episódio: {episodio.get('resumo', '')}\n\n"
+        f"Crie {sh['quantidade']} Shorts DIFERENTES entre si (ideias que não se repetem), cada um com narração de "
+        f"{palavras_min} a {palavras_max} palavras (≈ {sh['segundos_min']} a {sh['segundos_max'] - 4} segundos).\n"
+        + (f"Não repita estes temas já publicados: {'; '.join(evitar)}\n" if evitar else "")
+        + f"\nTRANSCRIÇÃO (inglês):\n{transcricao}"
+    )
+    schema = {"type": "object", "properties": {"shorts": {"type": "array", "items": PAUTA}}, "required": ["shorts"]}
+    r = _ia(cfg, api_key, sistema, prompt, "registrar_pautas", schema, max_tokens=12000)
+    pautas = [p for p in r["shorts"] if len(p.get("narracao", "").split()) >= 40][: sh["quantidade"]]
+    for p in pautas:
+        p["segmentos"] = sorted({int(i) for i in p.get("segmentos", []) if 0 <= int(i) < len(segs)})
+    return pautas
+
+
+def encurtar(narracao, segundos_alvo, cfg, api_key):
+    """Reescreve uma narração longa demais mantendo gancho, virada e pergunta final."""
+    alvo = int(segundos_alvo * 2.5)
+    schema = {"type": "object", "properties": {"narracao": {"type": "string"}}, "required": ["narracao"]}
+    r = _ia(cfg, api_key,
+            "Você edita roteiros de Shorts narrados em português. Corte sem perder o gancho, a virada e a pergunta final. "
+            "Mantenha o estilo falado, números por extenso.",
+            f"Reduza para no máximo {alvo} palavras:\n\n{narracao}", "registrar_narracao", schema, max_tokens=4000)
+    return r["narracao"]

@@ -1,9 +1,17 @@
-"""Rotina diária: escolhe episódio -> transcreve -> seleciona trechos -> traduz ->
-renderiza 1 vídeo longo + N Shorts -> thumbnails -> agenda no YouTube.
+"""Rotina diária: escolhe episódio -> transcreve -> vídeo longo (recorte legendado) + Shorts -> agenda no YouTube.
+
+Shorts (config.yaml, shorts.modo):
+  "3d"      animações 3D originais narradas em português (kit3d/), com ideias tiradas do episódio
+  "recorte" trechos do próprio episódio, legendados (modo antigo)
+
+Etapas (o GitHub Actions roda cada uma numa máquina; no seu PC, sem --etapa, roda tudo em sequência):
+  --etapa preparar      episódio, transcrição, vídeo longo, roteiros + vozes + storyboards dos Shorts 3D
+  --etapa render-short  --short shortN: renderiza um Short 3D (demora; o Actions roda os 5 em paralelo)
+  --etapa publicar      junta o que ficou pronto e agenda no YouTube
 
 Uso:
-  python -m pipeline.main                 # execução completa (com upload)
-  python -m pipeline.main --sem-upload    # gera tudo em saida/ sem publicar
+  python -m pipeline.main                         # tudo, com upload
+  python -m pipeline.main --sem-upload            # gera tudo em saida/ sem publicar
   python -m pipeline.main --audio x.mp3 --transcricao t.json --plano-simulado --sem-upload   # teste offline
 """
 import argparse
@@ -39,37 +47,73 @@ def descricao(cfg, ep, trecho, ini, fim, img, curto):
     return "\n".join(linhas)
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--sem-upload", action="store_true")
-    ap.add_argument("--audio")
-    ap.add_argument("--transcricao")
-    ap.add_argument("--plano-simulado", action="store_true")
-    ap.add_argument("--sem-imagens-nasa", action="store_true")
-    ap.add_argument("--video", action="store_true", help="com --audio: trata o arquivo como vídeo (teste)")
-    a = ap.parse_args()
+def descricao_3d(cfg, ep, pauta, segs):
+    """Descrição de um Short animado: o que ele explica, de onde vem a informação e como foi feito."""
+    f = ep["fonte"]
+    tipo = "vídeo" if ep.get("tipo") == "video" else "episódio"
+    linhas = [pauta["descricao"], ""]
+    linhas.append(f"Animação original do canal, baseada no {tipo} \"{ep['titulo']}\" ({f['nome']}).")
+    if pauta.get("segmentos") and segs:
+        ini = segs[pauta["segmentos"][0]]["inicio"]
+        fim = segs[pauta["segmentos"][-1]]["fim"]
+        linhas.append(f"O assunto aparece no {tipo} entre {mmss(ini)} e {mmss(fim)}.")
+    if ep.get("link"):
+        linhas.append(f"{tipo.capitalize()} completo (em inglês): {ep['link']}")
+    linhas.append(f"{f['credito']}. Licença: {f['licenca']}.")
+    linhas.append("Narração com voz sintética; roteiro e animação 3D feitos pelo canal.")
+    linhas += ["", cfg["canal"]["aviso"].split(". ")[0].rstrip(".") + ".", ""]
+    linhas.append(" ".join("#" + t.replace(" ", "") for t in ["Shorts"] + pauta["tags"][:4]))
+    return "\n".join(linhas)
 
+
+def _cfg():
     with open(os.path.join(RAIZ, "config.yaml"), encoding="utf-8") as f:
-        cfg = yaml.safe_load(f)
+        return yaml.safe_load(f)
+
+
+def _pasta(hoje):
+    p = os.path.join(RAIZ, "saida", hoje)
+    os.makedirs(p, exist_ok=True)
+    return p
+
+
+def _hoje():
+    return os.environ.get("DATA_LOTE") or dt.datetime.now().strftime("%Y-%m-%d")
+
+
+def _saida_github(**kv):
+    """Repassa valores para os próximos passos do GitHub Actions."""
+    arq = os.environ.get("GITHUB_OUTPUT")
+    if arq:
+        with open(arq, "a", encoding="utf-8") as f:
+            for k, v in kv.items():
+                f.write(f"{k}={v}\n")
+
+
+def _conectar_youtube():
+    from . import youtube
+    return youtube.servico(os.environ["YT_CLIENT_ID"], os.environ["YT_CLIENT_SECRET"], os.environ["YT_REFRESH_TOKEN"])
+
+
+# ============================================================ 1. preparar
+def preparar(a, cfg, hoje):
     estado_path = os.path.join(RAIZ, "estado.json")
     estado = fontes.carregar_estado(estado_path)
-    hoje = dt.datetime.now().strftime("%Y-%m-%d")
+    pasta = _pasta(hoje)
+    modo3d = cfg["shorts"].get("modo", "recorte") == "3d"
 
     # Execução agendada de reserva: se o lote de hoje já foi feito, não faz de novo
     if os.environ.get("GITHUB_EVENT_NAME") == "schedule" and any(
             p.get("data") == hoje and not p.get("sem_upload") for p in estado.get("processados", {}).values()):
         print("Lote de hoje já foi gerado e agendado. Nada a fazer.", flush=True)
-        return
+        _saida_github(continuar="false", shorts="[]")
+        return None
 
     # Confere o acesso ao YouTube logo no início (falha rápido se o token estiver inválido)
-    yt = None
     if not a.sem_upload:
-        from . import youtube
-        yt = youtube.servico(os.environ["YT_CLIENT_ID"], os.environ["YT_CLIENT_SECRET"], os.environ["YT_REFRESH_TOKEN"])
+        yt = _conectar_youtube()
         canal = yt.channels().list(part="snippet", mine=True).execute()["items"][0]["snippet"]["title"]
         print(f"[youtube] conectado ao canal: {canal}", flush=True)
-    pasta = os.path.join(RAIZ, "saida", hoje)
-    os.makedirs(pasta, exist_ok=True)
 
     # 1. Episódio — prioridade para vídeos (pessoas filmadas); podcast de áudio é o plano B
     segs = None
@@ -91,7 +135,8 @@ def main():
             ep = fontes.proximo_episodio(cfg, estado)
             if not ep:
                 print("Nenhum episódio novo ou no acervo. Nada a fazer hoje.")
-                return
+                _saida_github(continuar="false", shorts="[]")
+                return None
             ep["audio"] = fontes.baixar(ep["audio"], os.path.join(pasta, "episodio.mp3"))
         print(f"[episódio] {ep['titulo']} — {ep['fonte']['nome']}", flush=True)
         audio = ep["audio"]
@@ -108,6 +153,8 @@ def main():
         if not a.plano_simulado:
             sys.exit("Chave da IA não definida (GEMINI_API_KEY ou ANTHROPIC_API_KEY).")
         plano = cerebro.plano_simulado(segs, cfg)
+        if modo3d:
+            plano["shorts"] = []
     else:
         plano = cerebro.planejar(segs, ep, cfg, chave)
     with open(os.path.join(pasta, "plano.json"), "w", encoding="utf-8") as f:
@@ -123,7 +170,7 @@ def main():
                               contexto=f"{ep['titulo']} ({ep['fonte']['nome']})")
         trad = dict(zip(usados, pt))
 
-    # 5. Renderização
+    # 5. Renderização do vídeo longo (e dos Shorts no modo "recorte")
     handle = cfg["canal"]["handle"]
     usar_nasa = cfg["imagens"]["usar_nasa_images"] and not a.sem_imagens_nasa
     usadas = set()
@@ -157,20 +204,81 @@ def main():
                 thumb = arte.thumbnail(img["arquivo"], t["gancho"], os.path.join(pasta, "thumbnail.jpg"))
             video = render.renderizar(quadro, audio, ini, fim, ass, os.path.join(pasta, f"{nome}.mp4"), vertical=curto)
         titulo = t["titulo"] + (" #Shorts" if curto and "#shorts" not in t["titulo"].lower() else "")
-        itens.append({"nome": nome, "video": video, "thumb": thumb, "titulo": titulo,
-                      "descricao": descricao(cfg, ep, t, ini, fim, img, curto), "tags": t["tags"],
+        itens.append({"nome": nome, "video": os.path.basename(video), "thumb": thumb and os.path.basename(thumb),
+                      "titulo": titulo, "descricao": descricao(cfg, ep, t, ini, fim, img, curto), "tags": t["tags"],
                       "duracao": round(fim - ini, 1)})
         print(f"[render] {nome}: {fim-ini:.0f}s -> {video}")
 
+    # 6. Shorts em animação 3D: roteiro + voz + storyboard (o render vem depois, em paralelo)
+    shorts = []
+    if modo3d:
+        from . import shorts3d
+
+        if a.plano_simulado:
+            pautas = [shorts3d.pauta_simulada(k) for k in range(1, cfg["shorts"]["quantidade"] + 1)]
+        else:
+            ja = [v["titulo"] for p in list(estado.get("processados", {}).values())[-10:] for v in p.get("videos", [])
+                  if v.get("nome", "").startswith("short")]
+            pautas = cerebro.pautas_3d(segs, ep, cfg, chave, evitar=ja)
+        with open(os.path.join(pasta, "pautas.json"), "w", encoding="utf-8") as f:
+            json.dump(pautas, f, ensure_ascii=False, indent=2)
+        prontos = shorts3d.preparar(pautas, hoje, cfg, chave, usar_ia=not a.plano_simulado)
+        for p in prontos:
+            pauta = pautas[int(p["nome"][5:]) - 1]
+            titulo = pauta["titulo"] + ("" if "#shorts" in pauta["titulo"].lower() else " #Shorts")
+            itens.append({"nome": p["nome"], "video": f"{p['nome']}.mp4", "thumb": None, "titulo": titulo,
+                          "descricao": descricao_3d(cfg, ep, pauta, segs), "tags": pauta["tags"],
+                          "duracao": p["duracao"], "projeto": p["projeto"]})
+            shorts.append(p["nome"])
+
+    lote = {"data": hoje, "sem_upload": a.sem_upload, "teste": bool(a.audio),
+            "episodio": {k: ep[k] for k in ("guid", "titulo", "link", "tipo", "fonte") if k in ep},
+            "itens": itens}
+    with open(os.path.join(pasta, "lote.json"), "w", encoding="utf-8") as f:
+        json.dump(lote, f, ensure_ascii=False, indent=2)
+    fontes.salvar_estado(os.path.join(pasta, "estado.json"), estado)  # inclui o que a busca de vídeos atualizou
+    _saida_github(continuar="true", shorts=json.dumps(shorts))
+    return lote
+
+
+# ============================================================ 2. render de um Short 3D
+def render_short(nome, hoje):
+    from . import shorts3d
+
+    pasta = _pasta(hoje)
+    with open(os.path.join(pasta, "lote.json"), encoding="utf-8") as f:
+        lote = json.load(f)
+    it = next(i for i in lote["itens"] if i["nome"] == nome)
+    print(f"[3d] renderizando {nome} ({it['duracao']:.0f}s): {it['titulo']}", flush=True)
+    inicio = dt.datetime.now()
+    shorts3d.renderizar(it["projeto"], os.path.join(pasta, it["video"]))
+    print(f"[3d] {nome} pronto em {(dt.datetime.now() - inicio).seconds // 60} min", flush=True)
+
+
+# ============================================================ 3. publicar
+def publicar(a, cfg, hoje):
+    pasta = _pasta(hoje)
+    with open(os.path.join(pasta, "lote.json"), encoding="utf-8") as f:
+        lote = json.load(f)
+    estado_path = os.path.join(RAIZ, "estado.json")
+    snap = os.path.join(pasta, "estado.json")
+    estado = fontes.carregar_estado(snap if os.path.exists(snap) else estado_path)
+    ep = lote["episodio"]
+
+    itens = []
+    for it in lote["itens"]:
+        if os.path.exists(os.path.join(pasta, it["video"])):
+            itens.append(it)
+        else:
+            print(f"[publicar] {it['nome']} não ficou pronto; segue sem ele.", flush=True)
     with open(os.path.join(pasta, "publicacoes.json"), "w", encoding="utf-8") as f:
         json.dump(itens, f, ensure_ascii=False, indent=2)
 
-    # 6. Upload agendado
     ids = []
     if not a.sem_upload:
         from . import youtube
-        # reconecta: a conexão aberta no início cai depois de muito tempo ociosa
-        yt = youtube.servico(os.environ["YT_CLIENT_ID"], os.environ["YT_CLIENT_SECRET"], os.environ["YT_REFRESH_TOKEN"])
+
+        yt = _conectar_youtube()
         pub = cfg["publicacao"]
         horarios = {"longo": pub["horario_video_longo"]}
         horarios.update({f"short{k+1}": h for k, h in enumerate(pub["horarios_shorts"])})
@@ -187,19 +295,52 @@ def main():
             quando = youtube.horario_publicacao(horarios.get(it["nome"], "20:00"), pub["fuso"], dia_minimo=dia_minimo)
             dias.append(dt.datetime.fromisoformat(quando.replace(".000Z", "+00:00"))
                         .astimezone(youtube.ZoneInfo(pub["fuso"])).date())
-            vid = youtube.enviar(yt, it["video"], it["titulo"], it["descricao"], it["tags"], quando,
-                                 pub["categoria_id"], it["thumb"])
+            vid = youtube.enviar(yt, os.path.join(pasta, it["video"]), it["titulo"], it["descricao"], it["tags"], quando,
+                                 pub["categoria_id"], it["thumb"] and os.path.join(pasta, it["thumb"]))
             ids.append({"nome": it["nome"], "id": vid, "publica_em": quando, "titulo": it["titulo"]})
         if dias:
             estado["ultimo_dia_agendado"] = max(dias).isoformat()
 
-    if not a.audio:
+    if not lote.get("teste"):
         estado["processados"][ep["guid"]] = {"data": hoje, "titulo": ep["titulo"], "fonte": ep["fonte"]["nome"],
                                              "videos": ids, "sem_upload": a.sem_upload}
         if ep.get("tipo") != "video":
             estado["ultima_fonte"] = ep["fonte"]["nome"]
         fontes.salvar_estado(estado_path, estado)
-    print("Concluído.")
+    print(f"Concluído: {len(itens)} vídeo(s) {'gerados' if a.sem_upload else 'agendados'}.")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--etapa", choices=["tudo", "preparar", "render-short", "publicar"], default="tudo")
+    ap.add_argument("--short", help="com --etapa render-short: qual (short1, short2...)")
+    ap.add_argument("--sem-upload", action="store_true")
+    ap.add_argument("--audio")
+    ap.add_argument("--transcricao")
+    ap.add_argument("--plano-simulado", action="store_true")
+    ap.add_argument("--sem-imagens-nasa", action="store_true")
+    ap.add_argument("--video", action="store_true", help="com --audio: trata o arquivo como vídeo (teste)")
+    a = ap.parse_args()
+    cfg = _cfg()
+    hoje = _hoje()
+
+    if a.etapa == "preparar":
+        preparar(a, cfg, hoje)
+    elif a.etapa == "render-short":
+        render_short(a.short, hoje)
+    elif a.etapa == "publicar":
+        publicar(a, cfg, hoje)
+    else:
+        lote = preparar(a, cfg, hoje)
+        if lote is None:
+            return
+        for it in lote["itens"]:
+            if it.get("projeto"):
+                try:
+                    render_short(it["nome"], hoje)
+                except Exception as e:
+                    print(f"[3d] {it['nome']} falhou no render: {e}", flush=True)
+        publicar(a, cfg, hoje)
 
 
 if __name__ == "__main__":
