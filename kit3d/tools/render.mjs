@@ -128,9 +128,17 @@ try {
   const terminou = new Promise((res) => ff.on('close', res));
 
   const inicio = Date.now();
+  let falhas = 0;
   for (let i = 0; i < total; i++) {
     const t = de + i / fps;
-    await page.evaluate((x) => window.renderAt(x), t);
+    try {
+      await page.evaluate((x) => window.renderAt(x), t);
+    } catch (e) {
+      // um quadro com erro repete a imagem anterior; muitos erros = storyboard quebrado, aí para
+      falhas++;
+      if (falhas === 1) console.error(`\nAviso: erro no quadro ${i} (${t.toFixed(2)}s): ${e.message}`);
+      if (falhas > Math.max(12, total * 0.08)) throw new Error(`${falhas} quadros com erro (o primeiro: ${e.message})`);
+    }
     const buf = await page.screenshot({ type: 'jpeg', quality: previa ? 80 : 95, optimizeForSpeed: true });
     if (!ff.stdin.write(buf)) await new Promise((r) => ff.stdin.once('drain', r));
     if (i % 60 === 0 || i === total - 1) {
@@ -143,6 +151,7 @@ try {
   const code = await terminou;
   console.log('');
   if (code !== 0) throw new Error(`O ffmpeg terminou com erro (código ${code}).`);
+  if (falhas) console.warn(`Aviso: ${falhas} quadro(s) com erro foram repetidos.`);
   const mb = (fs.statSync(saida).size / 1e6).toFixed(1);
   console.log(`Pronto: ${path.relative(raiz, saida)} (${W}×${H}, ${fps} fps, ${(ate - de).toFixed(1)}s, ${mb} MB).`);
   await fechar(0);
