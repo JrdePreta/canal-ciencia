@@ -48,7 +48,7 @@ videos:
 publicacao:
   fuso: "America/Sao_Paulo"
   # Horários de publicação (os vídeos sobem agendados e o YouTube publica sozinho)
-  horarios_shorts: ["08:45", "12:15", "17:30", "21:00"]
+  horarios_shorts: ["08:45", "12:15", "15:00", "17:30", "21:00"]
   horario_video_longo: "19:00"
   categoria_id: "28"               # Ciência e Tecnologia
   idioma_titulos: "pt-BR"
@@ -58,9 +58,14 @@ video_longo:
   minutos_max: 20
 
 shorts:
-  quantidade: 4
-  segundos_min: 30
+  quantidade: 5
+  segundos_min: 35
   segundos_max: 59
+  # "3d": animação original narrada em português (kit3d/), com ideias tiradas do episódio do dia
+  # "recorte": trechos do próprio episódio, legendados (modo antigo)
+  modo: "3d"
+  voz: "pm_alex"          # voz grátis (Kokoro): pm_alex (masculina), pf_dora (feminina), pm_santa
+  velocidade: 1.0         # ritmo da fala (1.05 = um pouco mais rápido)
 
 modelos:
   whisper: "small"                 # tiny / base / small / medium
