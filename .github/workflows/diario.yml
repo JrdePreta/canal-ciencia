@@ -7,8 +7,9 @@ name: Publicação diária
 
 on:
   schedule:
-    - cron: "30 7 * * *"   # 04:30 em Brasília, todos os dias
-    - cron: "45 9 * * *"   # 06:45 — reserva, só age se a das 04:30 não rodou
+    # o GitHub costuma atrasar horários agendados em 1–2 h; por isso começa cedo
+    - cron: "30 4 * * *"   # 01:30 em Brasília, todos os dias
+    - cron: "30 7 * * *"   # 04:30 — reserva, só age se a das 01:30 não terminou
   workflow_dispatch:
     inputs:
       sem_upload:
