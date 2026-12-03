@@ -322,3 +322,61 @@ def encurtar(narracao, segundos_alvo, cfg, api_key):
             "Mantenha o estilo falado, números por extenso.",
             f"Reduza para no máximo {alvo} palavras:\n\n{narracao}", "registrar_narracao", schema, max_tokens=4000)
     return r["narracao"]
+
+
+CAPITULO = {
+    "type": "object",
+    "properties": {
+        "titulo": {"type": "string", "description": "título curto do capítulo (até 40 caracteres), aparece escrito no começo dele"},
+        "narracao": {"type": "string", "description": "texto falado do capítulo em PT-BR, só a fala"},
+        "cenario": {"type": "string", "enum": ["espaco", "marte", "campo", "litoral", "interior", "cidade", "deserto", "floresta", "industrial"]},
+    },
+    "required": ["titulo", "narracao", "cenario"],
+}
+
+
+def roteiro_longo(segs, episodio, cfg, api_key, evitar=()):
+    """Roteiro do vídeo longo animado: uma explicação completa, dividida em capítulos narrados."""
+    vl = cfg["video_longo"]
+    n = int(vl.get("capitulos", 6))
+    pmin, pmax = vl.get("palavras_capitulo", [150, 200])
+    transcricao = "\n".join(f"[{s['i']}] {s['texto']}" for s in segs)
+    sistema = (
+        "Você é o roteirista-chefe de um canal brasileiro de divulgação científica que faz vídeos longos de ANIMAÇÃO 3D "
+        "(bonequinhos low-poly, astronautas, foguetes, planetas) narrados em português. O vídeo conta uma história "
+        "completa a partir do episódio indicado, como um bom documentário curto: abre com uma pergunta forte, explica "
+        "passo a passo com exemplos concretos, tem viradas, e fecha com uma conclusão e uma pergunta para os comentários. "
+        "Regras: (1) só fatos ditos no episódio ou conhecimento científico básico e consensual; nada inventado, nada de "
+        "números que não estejam na transcrição; (2) frases curtas, fale com o espectador (você), cada capítulo termina "
+        "puxando o próximo; (3) escrito para voz sintética: números por extenso, sem siglas difíceis, sem parênteses, "
+        "travessões ou emojis; (4) não diga 'oi pessoal' nem o nome do canal, e não diga que o vídeo é da NASA; pode citar "
+        "que a informação vem de astronautas, cientistas ou engenheiros da NASA; (5) cada capítulo precisa ser visual: "
+        "algo que dá para MOSTRAR acontecendo em animação."
+    )
+    prompt = (
+        f"Episódio: {episodio['titulo']} — {episodio['fonte']['nome']}\n"
+        f"Resumo do episódio: {episodio.get('resumo', '')}\n\n"
+        f"Escreva o vídeo longo em EXATAMENTE {n} capítulos, cada um com {pmin} a {pmax} palavras de narração "
+        f"(o vídeo todo fica com uns {n * (pmin + pmax) // 2 // 150} minutos). O primeiro capítulo abre com o gancho; "
+        "o último termina com a conclusão e a pergunta para os comentários.\n"
+        + (f"Evite repetir estes temas recentes: {'; '.join(evitar)}\n" if evitar else "")
+        + f"\nTRANSCRIÇÃO (inglês):\n{transcricao}"
+    )
+    schema = {
+        "type": "object",
+        "properties": {
+            "titulo": {"type": "string", "description": "título do vídeo em PT-BR, curioso e fiel, até 70 caracteres"},
+            "descricao": {"type": "string", "description": "3-5 frases em PT-BR sobre o que o vídeo explica"},
+            "tags": {"type": "array", "items": {"type": "string"}},
+            "thumb": {"type": "string", "description": "texto da thumbnail, 2 a 4 palavras de impacto"},
+            "segmentos": {"type": "array", "items": {"type": "integer"}, "description": "índices [n] de onde vêm os fatos"},
+            "capitulos": {"type": "array", "items": CAPITULO},
+        },
+        "required": ["titulo", "descricao", "tags", "thumb", "segmentos", "capitulos"],
+    }
+    r = _ia(cfg, api_key, sistema, prompt, "registrar_roteiro", schema, max_tokens=16000)
+    r["capitulos"] = [c for c in r["capitulos"] if len(c.get("narracao", "").split()) >= 40][:n]
+    r["segmentos"] = sorted({int(i) for i in r.get("segmentos", []) if 0 <= int(i) < len(segs)})
+    if len(r["capitulos"]) < 3:
+        raise RuntimeError("roteiro do vídeo longo veio com capítulos de menos")
+    return r

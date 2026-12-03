@@ -66,6 +66,55 @@ def descricao_3d(cfg, ep, pauta, segs):
     return "\n".join(linhas)
 
 
+def descricao_longo3d(cfg, ep, roteiro, segs):
+    """Descrição do vídeo longo animado (os capítulos com minuto entram na hora de publicar)."""
+    f = ep["fonte"]
+    tipo = "vídeo" if ep.get("tipo") == "video" else "episódio"
+    linhas = [roteiro["descricao"], "", "{CAPITULOS}", ""]
+    linhas.append(f"Animação original do canal, baseada no {tipo} \"{ep['titulo']}\" ({f['nome']}).")
+    if ep.get("link"):
+        linhas.append(f"{tipo.capitalize()} completo (em inglês): {ep['link']}")
+    linhas.append(f"{f['credito']}. Licença: {f['licenca']}.")
+    linhas.append("Narração com voz sintética; roteiro e animação 3D feitos pelo canal.")
+    linhas += ["", cfg["canal"]["aviso"].split(". ")[0].rstrip(".") + ".", ""]
+    linhas.append(" ".join("#" + t.replace(" ", "") for t in roteiro["tags"][:5]))
+    return "\n".join(linhas)
+
+
+def _duracao_mp4(caminho):
+    import subprocess
+    r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", caminho],
+                       capture_output=True, text=True)
+    return float(r.stdout.strip() or 0)
+
+
+def montar_longo(pasta, it):
+    """Junta os capítulos renderizados num vídeo só e escreve os capítulos (com minuto) na descrição."""
+    import subprocess
+    caps = [c for c in it["capitulos"] if os.path.exists(os.path.join(pasta, c["video"]))]
+    faltam = [c["nome"] for c in it["capitulos"] if c not in caps]
+    if faltam:
+        print(f"[longo] capítulos que não ficaram prontos: {', '.join(faltam)}", flush=True)
+    if len(caps) < max(3, int(len(it["capitulos"]) * 0.6)):
+        print("[longo] capítulos de menos; o vídeo longo não sai hoje.", flush=True)
+        return None
+    lista = os.path.join(pasta, "capitulos.txt")
+    with open(lista, "w", encoding="utf-8") as f:
+        for c in caps:
+            f.write(f"file '{os.path.abspath(os.path.join(pasta, c['video']))}'\n")
+    destino = os.path.join(pasta, it["video"])
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", lista,
+                    "-c", "copy", "-movflags", "+faststart", destino], check=True)
+    t, marcas = 0.0, []
+    for c in caps:
+        marcas.append(f"{mmss(t)} {c['titulo']}")
+        t += _duracao_mp4(os.path.join(pasta, c["video"]))
+    it["descricao"] = it["descricao"].replace("{CAPITULOS}", "Capítulos:\n" + "\n".join(marcas))
+    it["duracao"] = round(t, 1)
+    print(f"[longo] {len(caps)} capítulos, {t / 60:.1f} min -> {destino}", flush=True)
+    return it
+
+
 def _cfg():
     with open(os.path.join(RAIZ, "config.yaml"), encoding="utf-8") as f:
         return yaml.safe_load(f)
@@ -101,6 +150,7 @@ def preparar(a, cfg, hoje):
     estado = fontes.carregar_estado(estado_path)
     pasta = _pasta(hoje)
     modo3d = cfg["shorts"].get("modo", "recorte") == "3d"
+    longo3d = cfg["video_longo"].get("modo", "recorte") == "3d"
 
     # Execução agendada de reserva: se o lote de hoje já foi feito, não faz de novo
     if os.environ.get("GITHUB_EVENT_NAME") == "schedule" and any(
@@ -147,23 +197,24 @@ def preparar(a, cfg, hoje):
                                        cache=a.transcricao or os.path.join(pasta, "transcricao.json"))
     print(f"[transcrição] {len(segs)} segmentos")
 
-    # 3. Curadoria
+    # 3. Curadoria (só para o que é recorte do episódio)
     chave = cerebro.chave_api(cfg, os.environ)
-    if a.plano_simulado or not chave:
-        if not a.plano_simulado:
-            sys.exit("Chave da IA não definida (GEMINI_API_KEY ou ANTHROPIC_API_KEY).")
-        plano = cerebro.plano_simulado(segs, cfg)
+    if not a.plano_simulado and not chave:
+        sys.exit("Chave da IA não definida (GEMINI_API_KEY ou ANTHROPIC_API_KEY).")
+    plano = {"video_longo": None, "shorts": []}
+    if not (longo3d and modo3d):
+        plano = cerebro.plano_simulado(segs, cfg) if a.plano_simulado else cerebro.planejar(segs, ep, cfg, chave)
         if modo3d:
             plano["shorts"] = []
-    else:
-        plano = cerebro.planejar(segs, ep, cfg, chave)
-    with open(os.path.join(pasta, "plano.json"), "w", encoding="utf-8") as f:
-        json.dump(plano, f, ensure_ascii=False, indent=2)
+        if longo3d:
+            plano["video_longo"] = None
+        with open(os.path.join(pasta, "plano.json"), "w", encoding="utf-8") as f:
+            json.dump(plano, f, ensure_ascii=False, indent=2)
 
     # 4. Tradução (cada segmento usado é traduzido uma vez)
-    usados = sorted({i for t in [plano["video_longo"], *plano["shorts"]]
+    usados = sorted({i for t in [plano["video_longo"], *plano["shorts"]] if t
                      for i in range(t["seg_inicio"], t["seg_fim"] + 1)})
-    if a.plano_simulado:
+    if a.plano_simulado or not usados:
         trad = {i: segs[i]["texto"] for i in usados}
     else:
         pt = cerebro.traduzir([segs[i]["texto"] for i in usados], cfg, chave,
@@ -175,7 +226,7 @@ def preparar(a, cfg, hoje):
     usar_nasa = cfg["imagens"]["usar_nasa_images"] and not a.sem_imagens_nasa
     usadas = set()
     itens = []
-    trechos = [("longo", plano["video_longo"])] + [(f"short{k+1}", t) for k, t in enumerate(plano["shorts"])]
+    trechos = ([("longo", plano["video_longo"])] if plano["video_longo"] else []) + [(f"short{k+1}", t) for k, t in enumerate(plano["shorts"])]
     for nome, t in trechos:
         curto = nome != "longo"
         ini, fim = segs[t["seg_inicio"]]["inicio"], segs[t["seg_fim"]]["fim"]
@@ -209,17 +260,44 @@ def preparar(a, cfg, hoje):
                       "duracao": round(fim - ini, 1)})
         print(f"[render] {nome}: {fim-ini:.0f}s -> {video}")
 
-    # 6. Shorts em animação 3D: roteiro + voz + storyboard (o render vem depois, em paralelo)
-    shorts = []
+    shorts = []  # projetos 3D a renderizar (capítulos do longo + Shorts)
+    from . import shorts3d
+    shorts3d.iniciar_prazo(cfg)
+    recentes = [v["titulo"] for p in list(estado.get("processados", {}).values())[-10:] for v in p.get("videos", [])]
+
+    # 6a. Vídeo longo animado: roteiro em capítulos -> um projeto 3D horizontal por capítulo
+    if longo3d:
+        roteiro = shorts3d.roteiro_simulado() if a.plano_simulado else cerebro.roteiro_longo(segs, ep, cfg, chave, evitar=recentes)
+        with open(os.path.join(pasta, "roteiro_longo.json"), "w", encoding="utf-8") as f:
+            json.dump(roteiro, f, ensure_ascii=False, indent=2)
+        pautas_c = [{"titulo": c["titulo"], "gancho": c["titulo"].upper(), "pergunta_final": "", "cenario": c["cenario"],
+                     "narracao": c["narracao"], "descricao": "", "tags": roteiro["tags"]} for c in roteiro["capitulos"]]
+        caps = shorts3d.preparar(pautas_c, hoje, cfg, chave, usar_ia=not a.plano_simulado,
+                                 prefixo="longo-c", formato=shorts3d.HORIZONTAL,
+                                 limite=float(cfg["video_longo"].get("segundos_capitulo_max", 150)))
+        if len(caps) >= 3:
+            thumb = None
+            try:
+                quadro = shorts3d.capa(caps[0]["projeto"], caps[0]["duracao"] * 0.45, os.path.join(pasta, "quadro_thumb.png"))
+                thumb = arte.thumbnail(quadro, roteiro["thumb"], os.path.join(pasta, "thumbnail.jpg"), selo="ANIMAÇÃO")
+            except Exception as e:
+                print(f"[longo] thumbnail falhou: {e}", flush=True)
+            itens.append({"nome": "longo", "video": "longo.mp4", "thumb": thumb and os.path.basename(thumb),
+                          "titulo": roteiro["titulo"], "descricao": descricao_longo3d(cfg, ep, roteiro, segs),
+                          "tags": roteiro["tags"], "duracao": round(sum(c["duracao"] for c in caps), 1), "idioma_audio": "pt-BR",
+                          "capitulos": [{"nome": c["nome"], "titulo": pautas_c[c["indice"] - 1]["titulo"],
+                                         "video": f"{c['nome']}.mp4", "projeto": c["projeto"]} for c in caps]})
+            shorts += [c["nome"] for c in caps]
+        else:
+            print("[longo] capítulos de menos ficaram prontos; hoje sai sem vídeo longo.", flush=True)
+
+    # 6b. Shorts em animação 3D: roteiro + voz + storyboard (o render vem depois, em paralelo)
     if modo3d:
-        from . import shorts3d
 
         if a.plano_simulado:
             pautas = [shorts3d.pauta_simulada(k) for k in range(1, cfg["shorts"]["quantidade"] + 1)]
         else:
-            ja = [v["titulo"] for p in list(estado.get("processados", {}).values())[-10:] for v in p.get("videos", [])
-                  if v.get("nome", "").startswith("short")]
-            pautas = cerebro.pautas_3d(segs, ep, cfg, chave, evitar=ja)
+            pautas = cerebro.pautas_3d(segs, ep, cfg, chave, evitar=recentes)
         with open(os.path.join(pasta, "pautas.json"), "w", encoding="utf-8") as f:
             json.dump(pautas, f, ensure_ascii=False, indent=2)
         prontos = shorts3d.preparar(pautas, hoje, cfg, chave, usar_ia=not a.plano_simulado)
@@ -228,7 +306,7 @@ def preparar(a, cfg, hoje):
             titulo = pauta["titulo"] + ("" if "#shorts" in pauta["titulo"].lower() else " #Shorts")
             itens.append({"nome": p["nome"], "video": f"{p['nome']}.mp4", "thumb": None, "titulo": titulo,
                           "descricao": descricao_3d(cfg, ep, pauta, segs), "tags": pauta["tags"],
-                          "duracao": p["duracao"], "projeto": p["projeto"]})
+                          "duracao": p["duracao"], "projeto": p["projeto"], "idioma_audio": "pt-BR"})
             shorts.append(p["nome"])
 
     lote = {"data": hoje, "sem_upload": a.sem_upload, "teste": bool(a.audio),
@@ -248,8 +326,9 @@ def render_short(nome, hoje):
     pasta = _pasta(hoje)
     with open(os.path.join(pasta, "lote.json"), encoding="utf-8") as f:
         lote = json.load(f)
-    it = next(i for i in lote["itens"] if i["nome"] == nome)
-    print(f"[3d] renderizando {nome} ({it['duracao']:.0f}s): {it['titulo']}", flush=True)
+    todos = lote["itens"] + [c for i in lote["itens"] for c in i.get("capitulos", [])]
+    it = next(i for i in todos if i["nome"] == nome)
+    print(f"[3d] renderizando {nome}: {it['titulo']}", flush=True)
     inicio = dt.datetime.now()
     shorts3d.renderizar(it["projeto"], os.path.join(pasta, it["video"]))
     print(f"[3d] {nome} pronto em {(dt.datetime.now() - inicio).seconds // 60} min", flush=True)
@@ -267,6 +346,10 @@ def publicar(a, cfg, hoje):
 
     itens = []
     for it in lote["itens"]:
+        if it.get("capitulos"):
+            if montar_longo(pasta, it):
+                itens.append(it)
+            continue
         if os.path.exists(os.path.join(pasta, it["video"])):
             itens.append(it)
         else:
@@ -296,7 +379,8 @@ def publicar(a, cfg, hoje):
             dias.append(dt.datetime.fromisoformat(quando.replace(".000Z", "+00:00"))
                         .astimezone(youtube.ZoneInfo(pub["fuso"])).date())
             vid = youtube.enviar(yt, os.path.join(pasta, it["video"]), it["titulo"], it["descricao"], it["tags"], quando,
-                                 pub["categoria_id"], it["thumb"] and os.path.join(pasta, it["thumb"]))
+                                 pub["categoria_id"], it["thumb"] and os.path.join(pasta, it["thumb"]),
+                                 idioma_audio=it.get("idioma_audio", "en"))
             ids.append({"nome": it["nome"], "id": vid, "publica_em": quando, "titulo": it["titulo"]})
         if dias:
             estado["ultimo_dia_agendado"] = max(dias).isoformat()
@@ -334,7 +418,7 @@ def main():
         lote = preparar(a, cfg, hoje)
         if lote is None:
             return
-        for it in lote["itens"]:
+        for it in lote["itens"] + [c for i in lote["itens"] for c in i.get("capitulos", [])]:
             if it.get("projeto"):
                 try:
                     render_short(it["nome"], hoje)

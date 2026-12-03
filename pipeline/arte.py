@@ -100,7 +100,7 @@ def quadro_longo(img_path, titulo, credito, handle, destino):
     return destino
 
 
-def thumbnail(img_path, texto, destino):
+def thumbnail(img_path, texto, destino, selo="LEGENDADO"):
     W, H = 1280, 720
     src = Image.open(img_path).convert("RGB")
     base = ImageEnhance.Contrast(_cobrir(src, W, H)).enhance(1.15)
@@ -114,7 +114,8 @@ def thumbnail(img_path, texto, destino):
     for i, ln in enumerate(linhas):
         d.text((55, y + i * tam * 1.1), ln, font=f, fill=AMARELO if i == len(linhas) - 1 else BRANCO,
                stroke_width=7, stroke_fill=(0, 0, 0))
-    _pill(d, (55, 40), "LEGENDADO", 34, (220, 30, 40))
+    if selo:
+        _pill(d, (55, 40), selo, 34, (220, 30, 40))
     base.save(destino, quality=90)
     return destino
 

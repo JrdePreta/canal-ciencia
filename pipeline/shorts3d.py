@@ -20,7 +20,8 @@ from . import cerebro
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 KIT = os.path.join(RAIZ, "kit3d")
-FORMATO = {"largura": 720, "altura": 1280, "fps": 24}
+VERTICAL = {"largura": 720, "altura": 1280, "fps": 24}   # Shorts
+HORIZONTAL = {"largura": 1280, "altura": 720, "fps": 24}  # vídeo longo
 
 
 # ---------------------------------------------------------------- utilidades
@@ -61,10 +62,10 @@ def testar_motor(projeto):
 
 
 # ---------------------------------------------------------------- voz
-def gerar_voz(projeto, narracao, cfg, ajustar=None):
+def gerar_voz(projeto, narracao, cfg, ajustar=None, limite=None):
     """Gera a narração; se passar do limite, acelera um pouco e, em último caso, pede à IA para encurtar."""
     sh = cfg["shorts"]
-    limite = sh["segundos_max"] - 0.8
+    limite = limite or sh["segundos_max"] - 0.8
     pasta = os.path.join(KIT, projeto)
     texto = narracao
     velocidade = float(sh.get("velocidade", 1.0))
@@ -115,20 +116,22 @@ SISTEMA_SB = (
     "a frase diz; (3) toda cena tem pelo menos 2 tipos de animação entre movimento, fluxo, transformação (aparece/etapa/anim), "
     "máquina (assets que se mexem sozinhos) e ação de personagem; (4) sempre um ambiente.fundo real; temas de espaço usam "
     "'espaco' ou 'marte'; (5) quem fala para o público usa clip talk com fala:true e viraPara camera; (6) a primeira cena "
-    "tem o gancho como texto estilo titulo; a última tem a pergunta final como texto estilo pergunta; (7) varie ângulos e "
+    "tem o texto de abertura (se houver) estilo titulo; a última tem a pergunta final (se houver) estilo pergunta; (7) varie ângulos e "
     "planos a cada corte e confira ids: alvo da câmera, ancora de fluxo e elementos precisam existir na mesma cena.\n\n"
 )
 
 
 def _pedido(pauta, frases, duracao, erros=None, anterior=None):
     linhas = [f"[{f['inicio']:.2f}–{f['fim']:.2f}s] {f['texto']}" for f in frases]
+    formato = pauta.get("formato", VERTICAL)
+    tipo = "Short vertical" if formato["altura"] > formato["largura"] else "Capítulo de vídeo longo horizontal (16:9)"
     txt = (
-        f"Short: {pauta['titulo']}\n"
+        f"{tipo}: {pauta['titulo']}\n"
         f"Cenário principal sugerido: {pauta.get('cenario', 'espaco')}\n"
-        f"Gancho (texto do início): {pauta['gancho']}\n"
-        f"Pergunta final (texto da última cena): {pauta['pergunta_final']}\n"
-        f"Duração total: {duracao:.2f} s (a última cena termina exatamente aí)\n"
-        f"Formato fixo: {json.dumps(FORMATO)}; audio 'narracao.wav'; palavras 'palavras.json'; "
+        + (f"Texto de abertura (estilo titulo, na primeira cena): {pauta['gancho']}\n" if pauta.get("gancho") else "Sem texto de abertura.\n")
+        + (f"Pergunta final (estilo pergunta, na última cena): {pauta['pergunta_final']}\n" if pauta.get("pergunta_final") else "Sem pergunta final.\n")
+        + f"Duração total: {duracao:.2f} s (a última cena termina exatamente aí)\n"
+        f"Formato fixo: {json.dumps(formato)}; audio 'narracao.wav'; palavras 'palavras.json'; "
         "legendas {\"ativo\": true, \"palavrasPorBloco\": 1}.\n\n"
         "FRASES DA NARRAÇÃO (com o tempo exato de cada uma):\n" + "\n".join(linhas)
     )
@@ -140,10 +143,10 @@ def _pedido(pauta, frases, duracao, erros=None, anterior=None):
     return txt
 
 
-def _arrumar(sb, duracao):
+def _arrumar(sb, duracao, formato=VERTICAL):
     """Correções mecânicas que não precisam da IA: formato, áudio, encaixe das cenas e duração."""
     sb["versao"] = 1
-    sb["formato"] = dict(FORMATO)
+    sb["formato"] = dict(formato)
     sb["duracao"] = round(duracao, 2)
     sb["audio"] = "narracao.wav"
     sb["palavras"] = "palavras.json"
@@ -309,7 +312,7 @@ def storyboard_ia(projeto, pauta, duracao, cfg, chave, tentativas=3):
             print(f"[3d] storyboard tentativa {k + 1}: {str(e)[:200]}", flush=True)
             sb, erros = None, None
             continue
-        sb = _consertar(_arrumar(sb, duracao))
+        sb = _consertar(_arrumar(sb, duracao, pauta.get("formato", VERTICAL)))
         _salvar(os.path.join(pasta, "storyboard.json"), sb)
         ok, erros, _ = validar(projeto)
         if ok:
@@ -440,10 +443,12 @@ def storyboard_reserva(projeto, pauta, duracao):
         if i:
             c["transicao"] = "flash" if i % 4 == 0 else "corte"
         cenas.append(c)
-    cenas[0].setdefault("textos", []).append({"texto": pauta["gancho"].upper()[:34], "de": 0.2, "ate": min(cenas[0]["fim"], 3.5), "estilo": "titulo"})
+    if pauta.get("gancho"):
+        cenas[0].setdefault("textos", []).append({"texto": pauta["gancho"].upper()[:34], "de": 0.2, "ate": min(cenas[0]["fim"], 3.5), "estilo": "titulo"})
     u = cenas[-1]
-    u.setdefault("textos", []).append({"texto": pauta["pergunta_final"].upper(), "de": u["inicio"], "ate": u["fim"], "estilo": "pergunta"})
-    sb = _arrumar({"titulo": pauta["titulo"], "ambiente": {"horario": "dia"}, "cenas": cenas}, duracao)
+    if pauta.get("pergunta_final"):
+        u.setdefault("textos", []).append({"texto": pauta["pergunta_final"].upper(), "de": u["inicio"], "ate": u["fim"], "estilo": "pergunta"})
+    sb = _arrumar({"titulo": pauta["titulo"], "ambiente": {"horario": "dia"}, "cenas": cenas}, duracao, pauta.get("formato", VERTICAL))
     _salvar(os.path.join(pasta, "storyboard.json"), sb)
     ok, erros, _ = validar(projeto)
     if not ok:
@@ -455,27 +460,34 @@ def storyboard_reserva(projeto, pauta, duracao):
 
 
 # ---------------------------------------------------------------- orquestração
-def preparar(pautas, hoje, cfg, chave, usar_ia=True):
-    """Para cada pauta: voz + storyboard validado. Devolve a lista de projetos prontos para renderizar."""
+def iniciar_prazo(cfg):
+    PRAZO["fim"] = time.time() + 60 * float(cfg["shorts"].get("minutos_ia", 90))
+
+
+def preparar(pautas, hoje, cfg, chave, usar_ia=True, prefixo="short", formato=VERTICAL, limite=None):
+    """Para cada pauta: voz + storyboard validado. Devolve a lista de projetos prontos para renderizar.
+    Shorts: prefixo "short", vertical. Vídeo longo: prefixo "longo-c" (um projeto por capítulo), horizontal."""
     os.makedirs(os.path.join(KIT, "projects"), exist_ok=True)
-    PRAZO["fim"] = time.time() + 60 * float(cfg["shorts"].get("minutos_ia", 60))
+    if PRAZO["fim"] is None:
+        iniciar_prazo(cfg)
     prontos = []
     for k, pauta in enumerate(pautas, 1):
-        nome = f"short{k}"
+        pauta["formato"] = formato
+        nome = f"{prefixo}{k}"
         projeto = f"projects/{hoje}-{nome}"
         pasta = os.path.join(KIT, projeto)
         shutil.rmtree(pasta, ignore_errors=True)
         os.makedirs(pasta)
         try:
             ajustar = (lambda t, s: cerebro.encurtar(t, s, cfg, chave)) if usar_ia else None
-            dur = gerar_voz(projeto, pauta["narracao"], cfg, ajustar)
+            dur = gerar_voz(projeto, pauta["narracao"], cfg, ajustar, limite)
             duracao = round(dur + 0.6, 2)
             feito = usar_ia and storyboard_ia(projeto, pauta, duracao, cfg, chave)
             if not feito:
                 print(f"[3d] {nome}: usando o storyboard de reserva", flush=True)
                 storyboard_reserva(projeto, pauta, duracao)
             _salvar(os.path.join(pasta, "pauta.json"), pauta)
-            prontos.append({"nome": nome, "projeto": projeto, "duracao": duracao})
+            prontos.append({"nome": nome, "projeto": projeto, "duracao": duracao, "indice": k})
             print(f"[3d] {nome} pronto para renderizar ({duracao:.1f}s): {pauta['titulo']}", flush=True)
         except Exception as e:
             print(f"[3d] {nome} descartado: {e}", flush=True)
@@ -483,7 +495,7 @@ def preparar(pautas, hoje, cfg, chave, usar_ia=True):
 
 
 def renderizar(projeto, destino):
-    """Render final do Short (720×1280, 24 fps). Leva vários minutos sem placa de vídeo."""
+    """Render final de um projeto (Short ou capítulo). Leva vários minutos sem placa de vídeo."""
     cod, saida = _node("tools/render.mjs", projeto, "--cpu", "--saida", os.path.abspath(destino), timeout=3 * 3600)
     if cod != 0:
         raise RuntimeError(f"render falhou: {saida[-800:]}")
@@ -507,3 +519,39 @@ def pauta_simulada(k):
         "fatos": [], "segmentos": [], "cenario": c,
     }
 
+
+
+def capa(projeto, instante, destino):
+    """Desenha um quadro do projeto, sem legendas nem textos (fundo da thumbnail do vídeo longo)."""
+    copia = projeto.rstrip("/") + "-capa"
+    pasta = os.path.join(KIT, copia)
+    shutil.rmtree(pasta, ignore_errors=True)
+    os.makedirs(pasta)
+    sb = _json(os.path.join(KIT, projeto, "storyboard.json"))
+    sb["legendas"] = {"ativo": False}
+    for c in sb.get("cenas", []):
+        c.pop("textos", None)
+        c.pop("elementos", None)
+    sb.pop("audio", None)
+    sb.pop("palavras", None)
+    _salvar(os.path.join(pasta, "storyboard.json"), sb)
+    cod, saida = _node("tools/render.mjs", copia, "--capa", f"{instante:.2f}", "--cpu", "--saida", os.path.abspath(destino), timeout=300)
+    shutil.rmtree(pasta, ignore_errors=True)
+    if cod != 0:
+        raise RuntimeError(f"capa falhou: {saida[-400:]}")
+    return destino
+
+
+def roteiro_simulado():
+    """Roteiro de vídeo longo de teste (sem IA)."""
+    caps = [("Uma casa no céu", "espaco"), ("Como se come lá em cima", "interior"), ("Dormir flutuando", "espaco"),
+            ("O corpo muda", "interior"), ("A volta para casa", "campo")]
+    return {
+        "titulo": "Como é morar no espaço?", "descricao": "Teste do vídeo longo animado.", "tags": ["espaço"],
+        "thumb": "MORAR NO ESPAÇO", "segmentos": [],
+        "capitulos": [{"titulo": t, "cenario": c, "narracao": (
+            f"{t}. Imagine acordar flutuando, longe de tudo que você conhece. Lá em cima, cada detalhe do dia muda. "
+            "A água não cai, a comida pode escapar do prato e até dormir exige amarrar o saco de dormir na parede. "
+            "Os astronautas treinam anos para isso, e mesmo assim se surpreendem. Mas tem uma coisa que ninguém conta.")}
+            for t, c in caps],
+    }

@@ -40,7 +40,7 @@ def _limpa(t):
     return t.replace("<", "").replace(">", "")
 
 
-def enviar(yt, arquivo, titulo, descricao, tags, publish_at, categoria="28", thumb=None):
+def enviar(yt, arquivo, titulo, descricao, tags, publish_at, categoria="28", thumb=None, idioma_audio="en"):
     corpo = {
         "snippet": {
             "title": _limpa(titulo)[:100],
@@ -48,7 +48,7 @@ def enviar(yt, arquivo, titulo, descricao, tags, publish_at, categoria="28", thu
             "tags": [t[:30] for t in tags][:15],
             "categoryId": categoria,
             "defaultLanguage": "pt-BR",
-            "defaultAudioLanguage": "en",
+            "defaultAudioLanguage": idioma_audio,
         },
         "status": {
             "privacyStatus": "private",
