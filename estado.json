@@ -329,12 +329,56 @@
         }
       ],
       "sem_upload": false
+    },
+    "nasa-video:iss075m263361730_CSA_Astronaut_Discusses_Life_in_Space_with_STEM_Initiative_261202": {
+      "data": "2026-12-03",
+      "titulo": "CSA Astronaut Discusses Life in Space with Stem Initiative – Wednesday, December 2, 2026",
+      "fonte": "NASA",
+      "videos": [
+        {
+          "nome": "longo",
+          "id": "jKlG19O5MeA",
+          "publica_em": "2026-12-03T22:00:00.000Z",
+          "titulo": "O que um astronauta sente de verdade no momento do lançamento"
+        },
+        {
+          "nome": "short1",
+          "id": "VYngu7Abj2Y",
+          "publica_em": "2026-12-04T11:45:00.000Z",
+          "titulo": "O que acontece se a casca de uma fruta flutua no espaço? #Shorts"
+        },
+        {
+          "nome": "short2",
+          "id": "GqkN06xhCjk",
+          "publica_em": "2026-12-04T15:15:00.000Z",
+          "titulo": "Como é a comida no espaço? #Shorts"
+        },
+        {
+          "nome": "short3",
+          "id": "urxhehH_zuk",
+          "publica_em": "2026-12-03T18:00:00.000Z",
+          "titulo": "Por que o corpo muda no espaço? #Shorts"
+        },
+        {
+          "nome": "short4",
+          "id": "4LaE3F09KRU",
+          "publica_em": "2026-12-03T20:30:00.000Z",
+          "titulo": "Cultivando plantas sem terra no espaço #Shorts"
+        },
+        {
+          "nome": "short5",
+          "id": "qd8Etvh5dkU",
+          "publica_em": "2026-12-04T00:00:00.000Z",
+          "titulo": "O que é a agricultura vertical? #Shorts"
+        }
+      ],
+      "sem_upload": false
     }
   },
   "ultima_fonte": "Houston We Have a Podcast",
   "publicacoes": [],
-  "ultimo_dia_agendado": "2026-12-02",
-  "ultima_busca": "student questions",
+  "ultimo_dia_agendado": "2026-12-04",
+  "ultima_busca": "discuss life in space",
   "descartados": [
     "nasa-video:KSC-20261023-VP-RTD01-001-ARTEMIS-ACCELERATION-CONFERENCE-PROGRAM-1080-M27955",
     "nasa-video:KSC-20261023-VP-RTD01-001-ARTEMIS-ACCELERATION-CONFERENCE-PROGRAM-4k-M27955"
