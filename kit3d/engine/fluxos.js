@@ -55,7 +55,8 @@ export function criarFluxo(spec, resolver) {
   if (!m) throw new Error(`Fluxo com material "${spec.material}" desconhecido (opções: ${Object.keys(MATERIAIS).join(', ')}).`);
   // "caminho": as partículas percorrem uma linha quebrada de pontos [x,y,z] (cano, fio, veia, esteira...)
   const caminho = spec.caminho && spec.caminho.length >= 2 ? spec.caminho : null;
-  const modo = caminho ? 'caminho' : spec.modo || m.modo;
+  // modo 'caminho' sem pontos suficientes: usa o modo normal do material (antes travava o motor)
+  const modo = caminho ? 'caminho' : (spec.modo && spec.modo !== 'caminho' ? spec.modo : m.modo);
   const taxa = spec.taxa ?? m.taxa ?? 40;
   let acum = [0];
   if (caminho) {
