@@ -66,6 +66,7 @@ shorts:
   modo: "3d"
   voz: "pm_alex"          # voz grátis (Kokoro): pm_alex (masculina), pf_dora (feminina), pm_santa
   velocidade: 1.0         # ritmo da fala (1.05 = um pouco mais rápido)
+  minutos_ia: 60          # tempo máximo para a IA montar as cenas dos 5 Shorts; depois disso usa as cenas de reserva
 
 modelos:
   whisper: "small"                 # tiny / base / small / medium
