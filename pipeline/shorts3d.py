@@ -266,6 +266,18 @@ def _consertar(sb):
             for k in ("origem", "destino"):
                 if isinstance(f.get(k), dict) and f[k].get("ancora") not in ids:
                     f.pop(k)
+        for f in c.get("fluxos", []):
+            if "caminho" in f:
+                pts = [p if _vet(p, (3,)) else [p[0], 0.3, p[1]] for p in f["caminho"] if _vet(p)] if isinstance(f["caminho"], list) else []
+                if len(pts) >= 2:
+                    f["caminho"] = pts
+                else:
+                    f.pop("caminho")
+            if f.get("modo") == "caminho" and "caminho" not in f:
+                f.pop("modo")
+            for k in ("origem", "destino"):
+                if k in f and not isinstance(f[k], dict) and not _vet(f[k]):
+                    f.pop(k)
         c["fluxos"] = [f for f in c.get("fluxos", []) if f.get("origem") or f.get("caminho")]
         c["elementos"] = [e for e in c.get("elementos", []) if (e.get("ancora") in ids) or (not e.get("ancora") and _vet(e.get("pos"), (2,)))]
 
@@ -290,7 +302,7 @@ def _consertar(sb):
             if leve:
                 leve["anim"] = {"oscila": {"eixo": "y", "amp": 0.15, "freq": 0.35}}
                 tipos.add("transformação")
-        if c.get("camera", {}).get("tipo", "enquadrar") == "enquadrar" and not c["camera"].get("deriva"):
+        if isinstance(c.get("camera"), dict) and c["camera"].get("tipo", "enquadrar") == "enquadrar" and not c["camera"].get("deriva"):
             c["camera"]["deriva"] = 10 if int(a) % 2 else -10
     return sb
 
