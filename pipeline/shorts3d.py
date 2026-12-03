@@ -14,6 +14,7 @@ import json
 import os
 import shutil
 import subprocess
+import time
 
 from . import cerebro
 
@@ -203,7 +204,10 @@ def _limpar_listas(x):
     """Remove movimentos, viradas e keyframes malformados (o motor lê x[0] e quebra)."""
     if "pos" in x and not _vet(x["pos"]):
         x["pos"] = [0, 0, 0]
-    x["movimentos"] = [m for m in x.get("movimentos", []) if isinstance(m, dict) and _vet(m.get("para"))
+    for m in x.get("movimentos", []):
+        if isinstance(m, dict) and _vet(m.get("para"), (3,)):
+            m["para"] = [m["para"][0], m["para"][2]]  # [x, y, z] -> [x, z]
+    x["movimentos"] = [m for m in x.get("movimentos", []) if isinstance(m, dict) and _vet(m.get("para"), (2,))
                        and isinstance(m.get("de"), (int, float)) and isinstance(m.get("ate"), (int, float)) and m["ate"] > m["de"]]
     if not x["movimentos"]:
         x.pop("movimentos")
@@ -288,11 +292,17 @@ def _consertar(sb):
     return sb
 
 
+PRAZO = {"fim": None}  # hora-limite para usar a IA nos storyboards (depois disso, só reserva)
+
+
 def storyboard_ia(projeto, pauta, duracao, cfg, chave, tentativas=3):
     pasta = os.path.join(KIT, projeto)
     frases = _json(os.path.join(pasta, "frases.json"))
     sb, erros = None, None
     for k in range(tentativas):
+        if PRAZO["fim"] and time.time() > PRAZO["fim"]:
+            print("[3d] tempo da IA esgotado; segue com o storyboard de reserva", flush=True)
+            break
         try:
             sb = cerebro.gerar_json(cfg, chave, SISTEMA_SB + _guia(), _pedido(pauta, frases, duracao, erros, sb))
         except Exception as e:  # resposta quebrada: tenta de novo do zero
@@ -448,6 +458,7 @@ def storyboard_reserva(projeto, pauta, duracao):
 def preparar(pautas, hoje, cfg, chave, usar_ia=True):
     """Para cada pauta: voz + storyboard validado. Devolve a lista de projetos prontos para renderizar."""
     os.makedirs(os.path.join(KIT, "projects"), exist_ok=True)
+    PRAZO["fim"] = time.time() + 60 * float(cfg["shorts"].get("minutos_ia", 60))
     prontos = []
     for k, pauta in enumerate(pautas, 1):
         nome = f"short{k}"

@@ -30,7 +30,8 @@ def _gemini(cfg, api_key, sistema, prompt, nome, schema, max_tokens):
     from google import genai
     from google.genai import types
 
-    cliente = genai.Client(api_key=api_key)
+    # sem limite de tempo, uma chamada travada no Gemini sobrecarregado segura a rotina por horas
+    cliente = genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=240_000))
     config = types.GenerateContentConfig(
         system_instruction=sistema,
         response_mime_type="application/json",
@@ -87,7 +88,8 @@ def gerar_json(cfg, api_key, sistema, prompt, max_tokens=32000):
     from google import genai
     from google.genai import types
 
-    cliente = genai.Client(api_key=api_key)
+    # sem limite de tempo, uma chamada travada no Gemini sobrecarregado segura a rotina por horas
+    cliente = genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=240_000))
     config = types.GenerateContentConfig(system_instruction=sistema, response_mime_type="application/json",
                                          max_output_tokens=max(max_tokens, 16000), temperature=0.5)
     modelos = cfg["modelos"]["gemini"]
