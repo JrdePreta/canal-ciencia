@@ -4,7 +4,7 @@ Todo dia, sem ninguém mexer:
 
 1. Escolhe um vídeo ou episódio novo da NASA (domínio público), alternando entre as fontes.
 2. Transcreve o áudio (Whisper).
-3. **Vídeo longo** (8 a 20 min): a IA escolhe o melhor trecho, traduz as falas e o vídeo sai com legendas em PT-BR e thumbnail.
+3. **Vídeo longo animado** (6 a 8 min): a IA escreve um roteiro completo a partir do episódio, dividido em 6 capítulos narrados em português. Cada capítulo vira uma animação 3D horizontal, e no fim eles são juntados num vídeo só, com thumbnail e capítulos na descrição.
 4. **5 Shorts em animação 3D**: a IA tira do episódio 5 ideias diferentes, escreve uma narração em português para cada uma e monta as cenas no motor 3D da pasta `kit3d/` (astronautas, foguetes, planetas, rovers, satélites). A voz é grátis (Kokoro) e as legendas aparecem palavra por palavra.
 5. Envia tudo para o YouTube já **agendado**:
 
@@ -21,9 +21,9 @@ A rotina roda no **GitHub Actions** às 04:30, em três etapas:
 
 | Etapa | O que faz | Tempo |
 |---|---|---|
-| preparar | episódio, transcrição, vídeo longo, roteiros, vozes e cenas dos Shorts | 30–60 min |
-| render (×5, ao mesmo tempo) | desenha cada Short 3D quadro a quadro | 10–25 min cada |
-| publicar | agenda no YouTube o que ficou pronto | ~5 min |
+| preparar | episódio, transcrição, roteiros, vozes e cenas do longo e dos Shorts | 30–60 min |
+| render (×11, ao mesmo tempo) | desenha cada capítulo do longo e cada Short quadro a quadro | 20–90 min cada |
+| publicar | junta os capítulos do longo e agenda no YouTube | ~5 min |
 
 Se um Short falhar, os outros e o vídeo longo saem mesmo assim. Se algo der errado, o GitHub manda um e-mail.
 
@@ -32,7 +32,7 @@ Se um Short falhar, os outros e o vídeo longo saem mesmo assim. Se algo der err
 ### Como os Shorts 3D são feitos
 Para cada ideia, a IA escreve o `storyboard.json` (cenas, personagens, câmera, efeitos) lendo o catálogo do kit. O validador do kit confere o storyboard. Se reprovar, a IA recebe a lista de erros e corrige, em até 3 tentativas. Se ainda assim falhar, entra um storyboard de reserva pronto (Lua, órbita, laboratório, lançamento, Marte) para o Short não se perder. Para ver o que foi gerado, baixe o pacote `lote` da execução: lá estão a narração, as frases com o tempo e o storyboard de cada Short.
 
-Para voltar ao modo antigo (Shorts = trechos legendados do episódio), troque `modo: "3d"` por `modo: "recorte"` em `config.yaml`.
+Para voltar ao modo antigo (trechos legendados do episódio), troque `modo: "3d"` por `modo: "recorte"` em `config.yaml`, em `shorts` e/ou em `video_longo`. Se algum capítulo do longo falhar, o vídeo sai sem ele (desde que pelo menos 60% dos capítulos fiquem prontos).
 
 ## Personalizar
 Tudo fica no `config.yaml`:
