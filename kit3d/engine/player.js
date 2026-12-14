@@ -53,6 +53,19 @@ async function pegarJSON(url, opcional = false) {
 if (!projeto) throw new Error('Faltou ?projeto=projects/<nome> na URL.');
 const sb = await pegarJSON(`/${projeto}/storyboard.json`);
 const palavras = sb.palavras ? (await pegarJSON(`/${projeto}/${sb.palavras}`, true)) || [] : [];
+// envelope do áudio da narração (abertura da boca quadro a quadro) e humor de cada frase
+const boca = sb.boca ? (await pegarJSON(`/${projeto}/${sb.boca}`, true)) : null;
+const humores = (sb.humores || []).slice().sort((a, b) => a[0] - b[0]);
+function humorEm(t) { let h = null; for (const [t0, nome] of humores) { if (t0 <= t) h = nome; else break; } return h; }
+function enfaseEm(t) {
+  let lo = 0, hi = palavras.length - 1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1, w = palavras[mid];
+    if (t < w.inicio) hi = mid - 1; else if (t >= w.fim) lo = mid + 1;
+    else { const forte = w.palavra.replace(/[^\p{L}]/gu, '').length >= 6 || /[!?]/.test(w.palavra); return forte ? Math.max(0, 1 - (t - w.inicio) / 0.3) : 0; }
+  }
+  return 0;
+}
 
 // modelos 3D importados (asset "modelo"): os arquivos usados são carregados antes de montar as cenas
 {
@@ -70,7 +83,9 @@ const DUR = sb.duracao;
 const palco = document.getElementById('palco');
 palco.style.width = `${W}px`;
 palco.style.height = `${H}px`;
-palco.style.setProperty('--u', `${H / 1920}px`);
+// unidade de tamanho dos textos: no vertical = altura/1920; no horizontal usa o lado menor (senão a legenda some)
+const UNID = Math.min(W, H) / 1080;
+palco.style.setProperty('--u', `${UNID}px`);
 if (!modoRender) {
   const ajustar = () => {
     const s = Math.min(innerWidth / W, (innerHeight - 40) / H);
@@ -131,7 +146,7 @@ domo.frustumCulled = false;
 scene.add(domo);
 
 // chão com variação de cor (textura procedural), para não parecer um plano liso
-const CHAO = { grama: '#86c15f', terra: '#8a5f3a', areia: '#e6d3a1', concreto: '#bdbdb7', asfalto: '#3b3d42', madeira: '#b98a56', piso: '#d8d2c4', lua: '#b2b2b8', marte: '#c66a42' };
+const CHAO = { grama: '#86c15f', terra: '#8a5f3a', areia: '#e6d3a1', concreto: '#bdbdb7', asfalto: '#3b3d42', madeira: '#b98a56', piso: '#d8d2c4', lua: '#b2b2b8', marte: '#c66a42', estacao: '#c3c9d1' };
 function texturaChao() {
   const c = document.createElement('canvas');
   c.width = c.height = 512;
@@ -478,6 +493,108 @@ const FUNDOS = { campo: colinas };
     g.add(lamp);
   }
 }
+// estacao: interior de um módulo da Estação Espacial (túnel octogonal com painéis, racks, corrimãos, cabos,
+// telas acesas e uma janela redonda com a Terra). Os personagens flutuam aqui (gravidade zero).
+{
+  const rnd = semente(303);
+  const g = new THREE.Group(); g.name = 'fundo:estacao'; g.visible = false; scene.add(g); FUNDOS.estacao = g;
+  const R = 5.2, L = 60, Y = 3.0;
+  const casco = new THREE.Mesh(new THREE.CylinderGeometry(R, R, L, 8, 1, true),
+    new THREE.MeshStandardMaterial({ color: '#e8eaec', roughness: 0.75, side: THREE.BackSide, flatShading: true }));
+  casco.rotation.z = Math.PI / 2; casco.rotation.x = Math.PI / 8; casco.position.y = Y; g.add(casco);
+  const lados = 8;
+  const cores = ['#c7ccd3', '#aeb6c1', '#d8dbe0', '#9aa6b5'];
+  for (let i = 0; i < lados; i++) {
+    const a = (i / lados) * Math.PI * 2 + Math.PI / 8 + Math.PI / lados;
+    const ny = Math.cos(a), nz = Math.sin(a);
+    if (ny < -0.6 || nz > 0.3) continue; // chão livre; lado da câmera sem painéis (não tapa a vista)
+    for (let x = -L / 2 + 2; x < L / 2 - 2; x += 2.6) {
+      const tipo = rnd();
+      const larg = 2.3, alt = 2.2 * Math.tan(Math.PI / lados);
+      const box = new THREE.Mesh(new THREE.BoxGeometry(larg, alt * 0.9, 0.06 + rnd() * 0.08),
+        new THREE.MeshStandardMaterial({ color: cores[(i + Math.floor(x)) & 3], roughness: 0.8, flatShading: true }));
+      const d = R * Math.cos(Math.PI / lados) - 0.2;
+      box.position.set(x, Y + ny * d, nz * d);
+      box.lookAt(x, Y, 0);
+      g.add(box);
+      if (tipo < 0.35) { // tela/laptop aceso
+        const tela = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.45),
+          new THREE.MeshStandardMaterial({ color: '#0d2a55', emissive: rnd() < 0.5 ? '#2a8cff' : '#29d39a', emissiveIntensity: 0.9 }));
+        tela.position.copy(box.position).add(new THREE.Vector3(0, -ny * 0.2, -nz * 0.2));
+        tela.lookAt(x, Y, 0);
+        g.add(tela);
+      } else if (tipo < 0.6) { // painel de botões
+        for (let k = 0; k < 6; k++) {
+          const led = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.05),
+            new THREE.MeshStandardMaterial({ color: '#222', emissive: ['#ff4040', '#40ff70', '#ffc640'][k % 3], emissiveIntensity: 1.2 }));
+          led.position.copy(box.position).add(new THREE.Vector3(-0.6 + k * 0.24, 0, 0)).add(new THREE.Vector3(0, -ny * 0.18, -nz * 0.18));
+          g.add(led);
+        }
+      } else if (tipo < 0.8) { // bolsas de carga
+        const bolsa = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.5, 0.3), new THREE.MeshStandardMaterial({ color: ['#f2efe4', '#3d6fb6', '#e0b14a', '#d9534a'][Math.floor(rnd() * 4)], roughness: 1 }));
+        bolsa.position.copy(box.position).add(new THREE.Vector3(rnd() - 0.5, -ny * 0.35, -nz * 0.35));
+        bolsa.lookAt(x, Y, 0);
+        g.add(bolsa);
+      }
+    }
+  }
+  // corrimãos amarelos e cabos
+  for (const zz of [-1, 1]) {
+    const cor = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, L, 6), new THREE.MeshStandardMaterial({ color: '#f2c335', roughness: 0.5 }));
+    cor.rotation.z = Math.PI / 2; cor.position.set(0, Y + 1.2, zz < 0 ? -4.2 : 30); g.add(cor);
+    const cabo = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, L, 5), new THREE.MeshStandardMaterial({ color: zz > 0 ? '#3b6fd6' : '#d6453b' }));
+    cabo.rotation.z = Math.PI / 2; cabo.position.set(0, Y + 3.9, zz * 1.3 - 1); g.add(cabo);
+  }
+  // luzes de teto (faixas acesas) e anéis de escotilha
+  for (let x = -L / 2 + 4; x < L / 2; x += 6) {
+    const faixa = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.06, 0.5), new THREE.MeshStandardMaterial({ color: '#fff', emissive: '#fff6e0', emissiveIntensity: 1.6 }));
+    faixa.position.set(x, Y + R - 0.35, 0); g.add(faixa);
+  }
+  for (const x of [-L / 2 + 0.5, L / 2 - 0.5, -10, 10]) {
+    const anel = new THREE.Mesh(new THREE.TorusGeometry(R - 0.3, 0.22, 6, 8), new THREE.MeshStandardMaterial({ color: '#aab2bc', roughness: 0.6, flatShading: true }));
+    anel.rotation.y = Math.PI / 2; anel.rotation.x = Math.PI / 8; anel.position.set(x, Y, 0); g.add(anel);
+  }
+  // janela redonda com a Terra lá fora (parede do fundo, -z)
+  for (const x of [-6, 7]) {
+    const aro = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.12, 6, 16), new THREE.MeshStandardMaterial({ color: '#7b8794' }));
+    aro.position.set(x, Y + 0.6, -R * 0.92 + 0.35); g.add(aro);
+    const vista = new THREE.Mesh(new THREE.CircleGeometry(0.72, 20), new THREE.MeshStandardMaterial({ color: '#2f7fd6', emissive: '#2b6fd0', emissiveIntensity: 0.85 }));
+    vista.position.set(x, Y + 0.6, -R * 0.92 + 0.3); g.add(vista);
+    const terra = new THREE.Mesh(new THREE.CircleGeometry(0.5, 14), new THREE.MeshStandardMaterial({ color: '#4fae5a', emissive: '#3c9a48', emissiveIntensity: 0.6 }));
+    terra.position.set(x - 0.15, Y + 0.45, -R * 0.92 + 0.32); g.add(terra);
+  }
+  const l1 = new THREE.PointLight('#dfe8ff', 1.2, 30, 1.6); l1.position.set(-6, Y + 2, 0); g.add(l1);
+  const l2 = new THREE.PointLight('#ffe9cf', 1.2, 30, 1.6); l2.position.set(6, Y + 2, 0); g.add(l2);
+  g.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = true; } });
+}
+
+// orbita: no espaço aberto — estrelas em volta toda, a Terra enorme embaixo, sem chão (para naves, satélites e a estação)
+{
+  const rnd = semente(404);
+  const g = new THREE.Group(); g.name = 'fundo:orbita'; g.visible = false; scene.add(g); FUNDOS.orbita = g;
+  const N = 3200, pts = new Float32Array(N * 3), cores = new Float32Array(N * 3), c = new THREE.Color();
+  for (let i = 0; i < N; i++) {
+    const u = rnd() * 2 - 1, a = rnd() * Math.PI * 2, r = Math.sqrt(1 - u * u);
+    pts.set([Math.cos(a) * r * 520, u * 520, Math.sin(a) * r * 520], i * 3);
+    c.set(['#ffffff', '#cfe3ff', '#fff2c4', '#ffd6e8'][i % 4]).multiplyScalar(0.6 + rnd() * 0.7);
+    cores.set([c.r, c.g, c.b], i * 3);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pts, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(cores, 3));
+  const est = new THREE.Points(geo, new THREE.PointsMaterial({ size: Math.max(1.8, H / 600), sizeAttenuation: false, vertexColors: true, fog: false, depthWrite: false }));
+  est.frustumCulled = false; g.add(est);
+  const terra = makeScenery('planeta', { variant: 'terra', raio: 70, velocidade: 1.5, inclinacao: 75 });
+  // o planeta flutua 1.4×raio acima do ponto: centro da Terra fica em y = -88 (o topo, horizonte, em -18)
+  terra.position.set(0, -88 - 70 * 1.4, -60); g.add(terra);
+  const halo = new THREE.Mesh(new THREE.SphereGeometry(73.5, 32, 16), new THREE.MeshBasicMaterial({ color: '#7fc4ff', transparent: true, opacity: 0.22, side: THREE.BackSide, fog: false, depthWrite: false }));
+  halo.position.set(0, -88, -60); g.add(halo);
+  const sol = makeScenery('planeta', { variant: 'sol', raio: 9, velocidade: 2 });
+  sol.position.set(160, 70, -300); g.add(sol);
+  g.userData.update = (t) => { updateScenery(terra, t); updateScenery(sol, t); };
+  g.traverse((o) => { o.castShadow = false; o.receiveShadow = false; if (o.material) o.material.fog = false; });
+}
+
 // espaço (superfície da Lua): céu estrelado, montes cinza no horizonte, a Terra no céu e um planeta com anéis
 {
   const rnd = semente(101);
@@ -545,9 +662,9 @@ const FUNDOS = { campo: colinas };
   g.userData.update = (t) => updateScenery(fobos, t);
   g.traverse((o) => { o.castShadow = false; o.receiveShadow = false; if (o.material) o.material.fog = false; });
 }
-const CHAO_PADRAO = { campo: 'grama', floresta: 'grama', cidade: 'concreto', deserto: 'areia', litoral: 'areia', industrial: 'concreto', interior: 'madeira', espaco: 'lua', marte: 'marte' };
+const CHAO_PADRAO = { campo: 'grama', floresta: 'grama', cidade: 'concreto', deserto: 'areia', litoral: 'areia', industrial: 'concreto', interior: 'madeira', espaco: 'lua', marte: 'marte', estacao: 'estacao', orbita: 'lua' };
 // céus próprios dos fundos espaciais: [topo, horizonte]
-const CEUS_FUNDO = { espaco: ['#060a24', '#28306e'], marte: ['#b87452', '#efc29a'] };
+const CEUS_FUNDO = { espaco: ['#060a24', '#28306e'], marte: ['#b87452', '#efc29a'], orbita: ['#02030c', '#0a1236'] };
 
 // nuvens fofas em volta (fundo)
 const nuvens = new THREE.Group();
@@ -944,7 +1061,13 @@ function bocaNaFala(t) {
     else {
       const silabas = Math.max(1, Math.round(w.palavra.replace(/[^\p{L}]/gu, '').length / 3));
       const k = (t - w.inicio) / Math.max(0.05, w.fim - w.inicio);
-      return 0.22 + 0.62 * Math.abs(Math.sin(Math.PI * silabas * k));
+      const sil = Math.abs(Math.sin(Math.PI * silabas * k));
+      if (boca?.v?.length) { // boca guiada pelo volume real da voz (lip-sync) + o ritmo das sílabas
+        const i = Math.min(boca.v.length - 1, Math.max(0, Math.round(t * boca.fps)));
+        const vol = (boca.v[i] + (boca.v[i - 1] ?? boca.v[i]) + (boca.v[i + 1] ?? boca.v[i])) / 3;
+        return Math.min(1, 0.08 + vol * 0.75 + sil * 0.25 * vol);
+      }
+      return 0.22 + 0.62 * sil;
     }
   }
   return 0.03;
@@ -1035,13 +1158,15 @@ function desenhar(t) {
     env.hemi.intensity *= 0.8;
     if (clima === 'chuva') { env.sun.intensity *= 0.45; env.hemi.intensity *= 0.9; scene.fog.near = 25; }
     for (const [nome, g] of Object.entries(FUNDOS)) g.visible = nome === fundo;
-    domo.visible = fundo !== 'interior';
+    domo.visible = fundo !== 'interior' && fundo !== 'estacao';
     if (fundo === 'interior') scene.background = new THREE.Color('#e9dfcc');
-    chaoMesh.visible = true;
+    if (fundo === 'estacao') { scene.background = new THREE.Color('#1a2233'); scene.fog.near = 200; env.sun.intensity *= 0.25; env.hemi.intensity *= 0.75; }
+    chaoMesh.visible = fundo !== 'orbita';
     chaoMesh.material.color.set(CHAO[chao]);
     decoracao.visible = decorar;
     chuva.linhas.visible = clima === 'chuva';
-    nuvens.visible = (amb.nuvens ?? sb.ambiente?.nuvens) !== false && !CEUS_FUNDO[fundo];
+    nuvens.visible = (amb.nuvens ?? sb.ambiente?.nuvens) !== false && !CEUS_FUNDO[fundo] && fundo !== 'estacao' && fundo !== 'interior';
+    if (fundo === 'orbita') { scene.fog.near = 400; env.hemi.intensity *= 0.6; env.sun.intensity *= 1.3; }
     if (fundo === 'espaco') { scene.fog.near = 160; env.hemi.intensity *= 0.55; env.sun.intensity *= 1.25; }
     if (fundo === 'marte') { scene.fog.near = 110; env.sun.color?.set?.('#ffe2c4'); }
   }
@@ -1093,8 +1218,13 @@ function desenhar(t) {
       ent.holder.visible = vis;
       ent.holder.scale.setScalar(Math.max(0.0001, esc * escAnim));
     } else {
-      for (const camada of ent.camadas) for (const seg of camada) if (seg.fala) seg.params.mouthOpen = bocaNaFala(t);
-      animate(ent.ch, ent.camadas, t);
+      let falando = false;
+      for (const camada of ent.camadas) for (const seg of camada) if (seg.fala) {
+        seg.params.mouthOpen = bocaNaFala(t);
+        if (t >= seg.start && t < (seg.end ?? 1e9)) falando = true;
+      }
+      const flutua = d.flutua ?? (fundo === 'estacao' || fundo === 'orbita');
+      animate(ent.ch, ent.camadas, t, { vida: { falando, enfase: falando ? enfaseEm(t) : 0, humor: falando ? (humorEm(t) || d.humor) : d.humor, flutua } });
     }
   }
 
@@ -1133,7 +1263,7 @@ function desenhar(t) {
   env.sun.shadow.camera.updateProjectionMatrix();
   nuvens.position.set(cam.look.x, 0, cam.look.z);
   domo.position.copy(cam.pos);
-  for (const [nome, g] of Object.entries(FUNDOS)) if (nome !== 'interior') g.position.set(cam.look.x * 0.9, 0, cam.look.z * 0.9);
+  for (const [nome, g] of Object.entries(FUNDOS)) if (nome !== 'interior' && nome !== 'estacao') g.position.set(cam.look.x * 0.9, nome === 'orbita' ? cam.look.y * 0.9 : 0, cam.look.z * 0.9);
   scene.fog.far = Math.max(520, distCam * 6);
   if (chuva.linhas.visible) {
     const fr = new THREE.Vector3().subVectors(cam.look, cam.pos).setY(0).normalize();
@@ -1188,7 +1318,7 @@ function desenhar(t) {
       oy = o.dirSeta[1] * b;
     }
     const larg = (e.tamanho ?? (e.tipo === 'etiqueta' ? 1 : 0.22)) * W;
-    if (e.tipo === 'etiqueta') { o.el.style.fontSize = `${(e.tamanho ?? 1) * 40 * (H / 1920)}px`; o.el.style.width = 'auto'; }
+    if (e.tipo === 'etiqueta') { o.el.style.fontSize = `${(e.tamanho ?? 1) * 40 * UNID}px`; o.el.style.width = 'auto'; }
     else { o.el.style.width = `${larg}px`; o.el.style.height = `${o.dupla ? larg / 2 : larg}px`; }
     o.el.style.left = `${x + ox}px`;
     o.el.style.top = `${y + oy}px`;
@@ -1198,6 +1328,7 @@ function desenhar(t) {
 
   // efeitos de imagem (preto e branco, zoom, tremor) aplicados só ao 3D, sem afetar legendas e textos
   let cinza = 0;
+  let alarme = 0;
   let zoom = 1;
   let tx = 0;
   let ty = 0;
@@ -1209,7 +1340,15 @@ function desenhar(t) {
     if (f.tipo === 'pretoebranco') { cinza = Math.max(cinza, rampa); zoom *= 1 + ((f.zoom ?? 1.12) - 1) * smooth(k); }
     else if (f.tipo === 'zoom') zoom *= 1 + ((f.para ?? 1.2) - 1) * smooth(k);
     else if (f.tipo === 'tremor') { const a = (f.intensidade ?? 0.5) * 9 * (H / 1920); tx += Math.sin(t * 61) * a; ty += Math.cos(t * 73) * a; }
+    else if (f.tipo === 'alarme') alarme = Math.max(alarme, rampa * (0.5 + 0.5 * Math.sin(t * Math.PI * 2 * (f.freq ?? 1.6))));
   }
+  if (!window.__alarmeEl) {
+    const el = document.createElement('div');
+    el.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:3;background:radial-gradient(ellipse at center, rgba(255,40,30,0) 35%, rgba(255,20,10,0.75) 100%);mix-blend-mode:multiply;opacity:0';
+    canvas.parentElement.appendChild(el);
+    window.__alarmeEl = el;
+  }
+  window.__alarmeEl.style.opacity = String(alarme * 0.85);
   canvas.style.filter = cinza > 0.001 ? `grayscale(${cinza}) contrast(${1 + 0.15 * cinza})` : 'none';
   canvas.style.transform = zoom !== 1 || tx || ty ? `translate(${tx}px, ${ty}px) scale(${zoom})` : 'none';
 
