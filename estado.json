@@ -373,14 +373,60 @@
         }
       ],
       "sem_upload": false
+    },
+    "nasa-video:iss075m262881929_NASA’s_SpaceX_Crew-12_Post-Flight_News_Conference_261015": {
+      "data": "2026-12-14",
+      "titulo": "NASA’s SpaceX Crew-12 Post-Flight News Conference – Thursday, October 15, 2026",
+      "fonte": "NASA",
+      "videos": [
+        {
+          "nome": "longo",
+          "id": "tZIVbTYVdeU",
+          "publica_em": "2026-12-14T22:00:00.000Z",
+          "titulo": "Sete meses no espaço: os segredos da Tripulação Doze"
+        },
+        {
+          "nome": "short1",
+          "id": "0ko-nIQKXFo",
+          "publica_em": "2026-12-15T11:45:00.000Z",
+          "titulo": "O dia em que astronautas se abrigaram na nave Dragon #Shorts"
+        },
+        {
+          "nome": "short2",
+          "id": "6A2MvVdUg58",
+          "publica_em": "2026-12-15T15:15:00.000Z",
+          "titulo": "Astronautas revelam qual é o cheiro real do espaço #Shorts"
+        },
+        {
+          "nome": "short3",
+          "id": "wJQpDaQMvMI",
+          "publica_em": "2026-12-15T18:00:00.000Z",
+          "titulo": "Pousando na Lua poucas horas após voltar à Terra #Shorts"
+        },
+        {
+          "nome": "short4",
+          "id": "w7BAtiKZ2lE",
+          "publica_em": "2026-12-15T20:30:00.000Z",
+          "titulo": "Física pura para apertar parafusos na gravidade zero #Shorts"
+        },
+        {
+          "nome": "short5",
+          "id": "WDGjDGMoxPk",
+          "publica_em": "2026-12-15T00:00:00.000Z",
+          "titulo": "Receitas de chef Michelin levadas para o espaço #Shorts"
+        }
+      ],
+      "sem_upload": false
     }
   },
   "ultima_fonte": "Houston We Have a Podcast",
   "publicacoes": [],
-  "ultimo_dia_agendado": "2026-12-04",
-  "ultima_busca": "discuss life in space",
+  "ultimo_dia_agendado": "2026-12-15",
+  "ultima_busca": "news conference",
   "descartados": [
     "nasa-video:KSC-20261023-VP-RTD01-001-ARTEMIS-ACCELERATION-CONFERENCE-PROGRAM-1080-M27955",
-    "nasa-video:KSC-20261023-VP-RTD01-001-ARTEMIS-ACCELERATION-CONFERENCE-PROGRAM-4k-M27955"
+    "nasa-video:KSC-20261023-VP-RTD01-001-ARTEMIS-ACCELERATION-CONFERENCE-PROGRAM-4k-M27955",
+    "nasa-video:Iss075m262711555_NASA_Astronaut_Discusses_Life_in_Space_with_ST._Jude’s_Hospital_in_Memphis_260928",
+    "nasa-video:iss075m262891630_NASA_Astronauts_Discuss_Life_in_Space_with_Florida_Students_261016"
   ]
 }
