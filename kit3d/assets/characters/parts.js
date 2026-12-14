@@ -100,7 +100,7 @@ export function addHat(parent, type, color) {
     viseira.position.z = 0;
     g.add(viseira);
     // casca traseira opaca (parte de trás do capacete)
-    mesh(shell(0, 2.2, Math.PI * 0.62, Math.PI * 0.76, 12, 6), color, { scale: [r * 1.02, r * 1.02, r * 1.02], parent: g });
+    mesh(shell(0, 2.2, Math.PI * 1.12, Math.PI * 0.76, 12, 6), color, { scale: [r * 1.02, r * 1.02, r * 1.02], parent: g });
     mesh(torus(r * 0.62, 0.035, Math.PI * 2, 5, 14), '#c9ced6', { pos: [0, -r * 0.78, 0], rot: [Math.PI / 2, 0, 0], parent: g });
     return;
   }

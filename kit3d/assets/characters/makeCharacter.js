@@ -65,14 +65,20 @@ function buildFace(head, skin, browColor) {
     const eye = new THREE.Group();
     placeOnHead(eye, sx * EYE_X, EYE_Y, 0.004);
     head.add(eye);
-    mesh(sphere(0.042), '#1d1a1a', { scale: [1, 1.25, 0.45], parent: eye });
-    mesh(sphere(0.013), '#ffffff', { pos: [0.012 * sx, 0.018, 0.016], parent: eye });
+    // olho com branco e pupila que se move (o olhar fica vivo); a pálpebra é a escala vertical do grupo
+    mesh(sphere(0.05), '#fbfbf7', { scale: [1, 1.22, 0.42], parent: eye });
+    const pupila = new THREE.Group();
+    pupila.position.z = 0.012;
+    eye.add(pupila);
+    mesh(sphere(0.031), '#1d1a1a', { scale: [1, 1.18, 0.5], parent: pupila });
+    mesh(sphere(0.011), '#ffffff', { pos: [0.01 * sx, 0.014, 0.012], parent: pupila });
+    eye.userData.pupila = pupila;
     rig.eyes.push(eye);
 
     const brow = new THREE.Group();
     placeOnHead(brow, sx * EYE_X, BROW_Y, 0.006);
     head.add(brow);
-    mesh(rbox(0.085, 0.022, 0.025, 0.01), browColor, { parent: brow });
+    mesh(rbox(0.095, 0.028, 0.028, 0.012), browColor, { parent: brow });
     rig.brows.push(brow);
 
     mesh(sphere(0.045), skin, { pos: [sx * DIMS.head.rx * 0.98, DIMS.head.cy - 0.02, 0], scale: [0.6, 1, 0.8], parent: head });
@@ -88,6 +94,8 @@ function buildFace(head, skin, browColor) {
   mesh(torus(0.05, 0.009, Math.PI, 4, 10), '#3a1f1f', { parent: rig.mouthArc });
   mouth.add(rig.mouthArc);
   rig.mouthOpen = mesh(sphere(0.045), '#4a1818', { scale: [1, 0.01, 0.4], parent: mouth });
+  mesh(sphere(0.026), '#e2777f', { pos: [0, -0.018, 0.012], scale: [1.2, 0.6, 0.6], parent: rig.mouthOpen });  // língua
+  mesh(rbox(0.06, 0.016, 0.02, 0.006), '#ffffff', { pos: [0, 0.03, 0.012], parent: rig.mouthOpen });         // dentes
   return rig;
 }
 
@@ -98,9 +106,8 @@ export function applyFaceState(character, state = {}) {
   const eyeOpen = THREE.MathUtils.clamp(f.eyeOpen, 0, 1.3);
   rig.eyes.forEach((eye, i) => {
     eye.scale.set(1, Math.max(0.08, eyeOpen), 1);
-    const base = eye.userData.base;
-    eye.position.x = base[0] + f.look[0] * 0.015;
-    eye.position.y = base[1] + f.look[1] * 0.015;
+    const pu = eye.userData.pupila;
+    if (pu) { pu.position.x = THREE.MathUtils.clamp(f.look[0], -1, 1) * 0.017; pu.position.y = THREE.MathUtils.clamp(f.look[1], -1, 1) * 0.02; }
   });
   rig.brows.forEach((brow, i) => {
     const sx = i === 0 ? 1 : -1;
