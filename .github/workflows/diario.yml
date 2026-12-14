@@ -1,9 +1,9 @@
 name: Publicação diária
 
-# 1 vídeo longo (recorte legendado do episódio) + 5 Shorts em animação 3D (kit3d/), todo dia.
+# 2 Shorts em animação 3D por dia + vídeo longo animado na quarta e no domingo (kit3d/), em HD.
 #   preparar  -> episódio, transcrição, vídeo longo, roteiros, vozes e storyboards dos Shorts
-#   render    -> cada Short 3D renderiza numa máquina separada, ao mesmo tempo (é a parte demorada)
-#   publicar  -> agenda no YouTube o que ficou pronto (se um Short falhar, os outros saem mesmo assim)
+#   render    -> cada vídeo é dividido em pedaços de 12 s, desenhados em máquinas separadas ao mesmo tempo
+#   publicar  -> junta os pedaços, monta o longo e agenda no YouTube (o que falhar fica de fora, o resto sai)
 
 on:
   schedule:
@@ -34,6 +34,7 @@ jobs:
     outputs:
       continuar: ${{ steps.prep.outputs.continuar }}
       shorts: ${{ steps.prep.outputs.shorts }}
+      pedaco_seg: ${{ steps.prep.outputs.pedaco_seg }}
       data: ${{ steps.data.outputs.data }}
     steps:
       - uses: actions/checkout@v4
@@ -111,8 +112,9 @@ jobs:
     timeout-minutes: 150
     strategy:
       fail-fast: false
+      max-parallel: 20
       matrix:
-        short: ${{ fromJSON(needs.preparar.outputs.shorts) }}
+        pedaco: ${{ fromJSON(needs.preparar.outputs.shorts) }}
     steps:
       - uses: actions/checkout@v4
 
@@ -131,17 +133,21 @@ jobs:
         with:
           name: lote
 
-      - name: Renderizar ${{ matrix.short }}
+      - name: Renderizar ${{ matrix.pedaco }}
         working-directory: kit3d
         run: |
           D=${{ needs.preparar.outputs.data }}
-          node tools/render.mjs projects/$D-${{ matrix.short }} --cpu --saida ../saida/$D/${{ matrix.short }}.mp4
+          P='${{ matrix.pedaco }}'
+          NOME=${P%@*}; I=${P#*@}; SEG=${{ needs.preparar.outputs.pedaco_seg }}
+          DE=$(python3 -c "print($I*$SEG)"); ATE=$(python3 -c "print(($I+1)*$SEG)")
+          mkdir -p ../saida/$D/pedacos
+          node tools/render.mjs projects/$D-$NOME --cpu --mudo --de $DE --ate $ATE --saida ../saida/$D/pedacos/$P.mp4
 
       - uses: actions/upload-artifact@v4
         with:
-          name: video-${{ matrix.short }}
+          name: pedaco-${{ matrix.pedaco }}
           retention-days: 2
-          path: saida/${{ needs.preparar.outputs.data }}/${{ matrix.short }}.mp4
+          path: saida/${{ needs.preparar.outputs.data }}/pedacos/${{ matrix.pedaco }}.mp4
 
   publicar:
     needs: [preparar, render]
@@ -166,12 +172,12 @@ jobs:
         with:
           name: lote
 
-      - name: Juntar os Shorts renderizados
+      - name: Juntar os pedaços renderizados
         uses: actions/download-artifact@v4
         with:
-          pattern: video-*
+          pattern: pedaco-*
           merge-multiple: true
-          path: saida/${{ needs.preparar.outputs.data }}
+          path: saida/${{ needs.preparar.outputs.data }}/pedacos
 
       - name: Agendar no YouTube
         env:
@@ -189,6 +195,7 @@ jobs:
           path: |
             saida/
             !saida/**/estado.json
+            !saida/**/pedacos/
           retention-days: 7
 
       - name: Salvar estado (episódios já usados)
