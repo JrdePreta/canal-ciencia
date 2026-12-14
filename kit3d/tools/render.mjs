@@ -4,7 +4,7 @@
 //   node tools/render.mjs projects/<nome> --previa        → versão rápida 540×960 (para conferir antes)
 //   node tools/render.mjs projects/<nome> --quadros       → um PNG por cena em render/quadros/ (para olhar sem renderizar tudo)
 //   node tools/render.mjs projects/<nome> --capa 1.2      → render/capa.png com o quadro do instante 1.2 s
-//   node tools/render.mjs projects/<nome> --de 10 --ate 20  → só um trecho
+//   node tools/render.mjs projects/<nome> --de 10 --ate 20  → só um trecho (com --mudo, sem som: para renderizar em pedaços e juntar)
 //   opções: --cpu (força renderização por software), --saida arquivo.mp4
 
 import fs from 'node:fs';
@@ -114,7 +114,7 @@ try {
 
   // vídeo completo (ou trecho)
   const audioArq = sb.audio ? path.join(pasta, sb.audio) : null;
-  const temAudio = audioArq && fs.existsSync(audioArq);
+  const temAudio = audioArq && fs.existsSync(audioArq) && !args.includes('--mudo'); // --mudo: pedaço sem som (o áudio entra inteiro na montagem)
   if (sb.audio && !temAudio) console.warn(`Aviso: áudio "${sb.audio}" não encontrado; o vídeo sai mudo.`);
   const saida = valor('saida') || path.join(saidaDir, previa ? 'previa.mp4' : 'video.mp4');
   const total = Math.round((ate - de) * fps);

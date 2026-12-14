@@ -91,8 +91,8 @@ const temUpdate = (asset) => {
   }
   return progressAssets[k];
 };
-const FUNDOS = ['campo', 'colinas', 'cidade', 'floresta', 'deserto', 'litoral', 'industrial', 'interior', 'espaco', 'marte'];
-const CHAOS = ['grama', 'terra', 'areia', 'concreto', 'asfalto', 'madeira', 'piso', 'lua', 'marte'];
+const FUNDOS = ['campo', 'colinas', 'cidade', 'floresta', 'deserto', 'litoral', 'industrial', 'interior', 'espaco', 'marte', 'estacao', 'orbita'];
+const CHAOS = ['grama', 'terra', 'areia', 'concreto', 'asfalto', 'madeira', 'piso', 'lua', 'marte', 'estacao'];
 const scores = [];
 const checaAmbiente = (amb, rot) => {
   if (!amb) return;
@@ -106,7 +106,7 @@ const ESTILOS = ['titulo', 'destaque', 'pergunta', 'rodape'];
 const maskOk = new Set([...Object.keys(GROUPS), ...JOINTS]);
 const ICONES = ['x', 'v', 'alerta', 'interrogacao', 'exclamacao', 'coracao', 'estrela', 'lampada', 'relogio', 'dinheiro', 'fogo', 'proibido', 'raio'];
 const DIRS = ['direita', 'esquerda', 'cima', 'baixo', 'horizontal', 'vertical'];
-const EFEITOS = ['pretoebranco', 'zoom', 'tremor'];
+const EFEITOS = ['pretoebranco', 'zoom', 'tremor', 'alarme'];
 let nTitulos = 0;
 let nElementos = 0;
 let nEfeitos = 0;
