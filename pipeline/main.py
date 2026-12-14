@@ -130,6 +130,56 @@ def _hoje():
     return os.environ.get("DATA_LOTE") or dt.datetime.now().strftime("%Y-%m-%d")
 
 
+DIAS_SEMANA = ["segunda", "terca", "quarta", "quinta", "sexta", "sabado", "domingo"]
+
+
+def _dia_alvo(estado, hoje):
+    """Dia em que este lote vai ao ar: hoje, ou o dia seguinte ao último já agendado."""
+    d = dt.date.fromisoformat(hoje)
+    ultimo = estado.get("ultimo_dia_agendado")
+    if ultimo and dt.date.fromisoformat(ultimo) >= d:
+        d = dt.date.fromisoformat(ultimo) + dt.timedelta(days=1)
+    return d
+
+
+def _dia_de_longo(cfg, estado, hoje):
+    dias = [x.lower().replace("ç", "c").replace("á", "a") for x in cfg["video_longo"].get("dias", DIAS_SEMANA)]
+    return DIAS_SEMANA[_dia_alvo(estado, hoje).weekday()] in dias
+
+
+def pedacos_de(itens, seg):
+    """Lista de pedaços para o render em paralelo: 'nome@i' (cada um com `seg` segundos)."""
+    import math
+    out = []
+    for it in itens:
+        for p in it.get("capitulos", [it]) if (it.get("capitulos") or it.get("projeto")) else []:
+            n = max(1, math.ceil(p["duracao_render"] / seg))
+            out += [f"{p['nome']}@{i}" for i in range(n)]
+    return out
+
+
+def montar_de_pedacos(pasta, p, seg):
+    """Junta os pedaços renderizados de um projeto (sem som) e põe a narração inteira por cima."""
+    import math
+    import subprocess
+    n = max(1, math.ceil(p["duracao_render"] / seg))
+    arqs = [os.path.join(pasta, "pedacos", f"{p['nome']}@{i}.mp4") for i in range(n)]
+    faltam = [os.path.basename(x) for x in arqs if not os.path.exists(x)]
+    if faltam:
+        print(f"[montar] {p['nome']}: faltam pedaços {', '.join(faltam)}", flush=True)
+        return None
+    lista = os.path.join(pasta, "pedacos", f"{p['nome']}.txt")
+    with open(lista, "w", encoding="utf-8") as f:
+        for x in arqs:
+            f.write(f"file '{os.path.abspath(x)}'\n")
+    audio = os.path.join(RAIZ, "kit3d", p["projeto"], "narracao.wav")
+    destino = os.path.join(pasta, p["video"])
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", lista, "-i", audio,
+                    "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-af", "apad",
+                    "-t", f"{p['duracao_render']:.3f}", "-movflags", "+faststart", destino], check=True)
+    return destino
+
+
 def _saida_github(**kv):
     """Repassa valores para os próximos passos do GitHub Actions."""
     arq = os.environ.get("GITHUB_OUTPUT")
@@ -306,6 +356,10 @@ def preparar(a, cfg, hoje):
     recentes = [v["titulo"] for p in list(estado.get("processados", {}).values())[-10:] for v in p.get("videos", [])]
 
     # 6a. Vídeo longo animado: roteiro em capítulos -> um projeto 3D horizontal por capítulo
+    #     Só nos dias da semana escolhidos (config video_longo.dias), contando o dia em que o lote vai ao ar.
+    if longo3d and not _dia_de_longo(cfg, estado, hoje) and not a.audio:
+        print("[longo] hoje não é dia de vídeo longo.", flush=True)
+        longo3d = False
     if longo3d:
         roteiro = shorts3d.roteiro_simulado() if a.plano_simulado else cerebro.roteiro_longo(segs, ep, cfg, chave, evitar=recentes)
         with open(os.path.join(pasta, "roteiro_longo.json"), "w", encoding="utf-8") as f:
@@ -326,7 +380,7 @@ def preparar(a, cfg, hoje):
                           "titulo": roteiro["titulo"], "descricao": descricao_longo3d(cfg, ep, roteiro, segs),
                           "tags": roteiro["tags"], "duracao": round(sum(c["duracao"] for c in caps), 1), "idioma_audio": "pt-BR",
                           "capitulos": [{"nome": c["nome"], "titulo": pautas_c[c["indice"] - 1]["titulo"],
-                                         "video": f"{c['nome']}.mp4", "projeto": c["projeto"]} for c in caps]})
+                                         "video": f"{c['nome']}.mp4", "projeto": c["projeto"], "duracao_render": c["duracao"]} for c in caps]})
             shorts += [c["nome"] for c in caps]
         else:
             print("[longo] capítulos de menos ficaram prontos; hoje sai sem vídeo longo.", flush=True)
@@ -346,16 +400,19 @@ def preparar(a, cfg, hoje):
             titulo = pauta["titulo"] + ("" if "#shorts" in pauta["titulo"].lower() else " #Shorts")
             itens.append({"nome": p["nome"], "video": f"{p['nome']}.mp4", "thumb": None, "titulo": titulo,
                           "descricao": descricao_3d(cfg, ep, pauta, segs), "tags": pauta["tags"],
-                          "duracao": p["duracao"], "projeto": p["projeto"], "idioma_audio": "pt-BR"})
+                          "duracao": p["duracao"], "duracao_render": p["duracao"], "projeto": p["projeto"], "idioma_audio": "pt-BR"})
             shorts.append(p["nome"])
 
-    lote = {"data": hoje, "sem_upload": a.sem_upload, "teste": bool(a.audio),
+    seg = float(cfg.get("render", {}).get("segundos_pedaco", 12))
+    lote = {"data": hoje, "sem_upload": a.sem_upload, "teste": bool(a.audio), "segundos_pedaco": seg,
             "episodio": {k: ep[k] for k in ("guid", "titulo", "link", "tipo", "fonte") if k in ep},
             "itens": itens}
     with open(os.path.join(pasta, "lote.json"), "w", encoding="utf-8") as f:
         json.dump(lote, f, ensure_ascii=False, indent=2)
     fontes.salvar_estado(os.path.join(pasta, "estado.json"), estado)  # inclui o que a busca de vídeos atualizou
-    _saida_github(continuar="true", shorts=json.dumps(shorts))
+    pedacos = pedacos_de(itens, seg)
+    print(f"[render] {len(pedacos)} pedaços de até {seg:.0f}s para renderizar em paralelo", flush=True)
+    _saida_github(continuar="true", shorts=json.dumps(pedacos), pedaco_seg=str(seg))
     return lote
 
 
@@ -384,6 +441,15 @@ def publicar(a, cfg, hoje):
     estado = fontes.carregar_estado(snap if os.path.exists(snap) else estado_path)
     ep = lote["episodio"]
 
+    seg = lote.get("segundos_pedaco", 12)
+    if os.path.isdir(os.path.join(pasta, "pedacos")):
+        for it in lote["itens"]:
+            for p in it.get("capitulos", []) + ([it] if it.get("projeto") else []):
+                if not os.path.exists(os.path.join(pasta, p["video"])):
+                    try:
+                        montar_de_pedacos(pasta, p, seg)
+                    except Exception as e:
+                        print(f"[montar] {p['nome']} falhou: {e}", flush=True)
     itens = []
     for it in lote["itens"]:
         if it.get("capitulos"):

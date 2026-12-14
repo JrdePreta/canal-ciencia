@@ -20,8 +20,8 @@ from . import cerebro
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 KIT = os.path.join(RAIZ, "kit3d")
-VERTICAL = {"largura": 720, "altura": 1280, "fps": 24}   # Shorts
-HORIZONTAL = {"largura": 1280, "altura": 720, "fps": 24}  # vídeo longo
+VERTICAL = {"largura": 1080, "altura": 1920, "fps": 24}   # Shorts (HD)
+HORIZONTAL = {"largura": 1920, "altura": 1080, "fps": 24}  # vídeo longo (HD)
 
 
 # ---------------------------------------------------------------- utilidades
@@ -494,10 +494,8 @@ def preparar(pautas, hoje, cfg, chave, usar_ia=True, prefixo="short", formato=VE
             ajustar = (lambda t, s: cerebro.encurtar(t, s, cfg, chave)) if usar_ia else None
             dur = gerar_voz(projeto, pauta["narracao"], cfg, ajustar, limite)
             duracao = round(dur + 0.6, 2)
-            feito = usar_ia and storyboard_ia(projeto, pauta, duracao, cfg, chave)
-            if not feito:
-                print(f"[3d] {nome}: usando o storyboard de reserva", flush=True)
-                storyboard_reserva(projeto, pauta, duracao)
+            envelope_boca(projeto)
+            dirigir_projeto(projeto, pauta, duracao, formato, cfg, chave if usar_ia else None)
             _salvar(os.path.join(pasta, "pauta.json"), pauta)
             prontos.append({"nome": nome, "projeto": projeto, "duracao": duracao, "indice": k})
             print(f"[3d] {nome} pronto para renderizar ({duracao:.1f}s): {pauta['titulo']}", flush=True)
@@ -567,3 +565,45 @@ def roteiro_simulado():
             "Os astronautas treinam anos para isso, e mesmo assim se surpreendem. Mas tem uma coisa que ninguém conta.")}
             for t, c in caps],
     }
+
+
+def envelope_boca(projeto, fps=30):
+    """Volume da voz quadro a quadro (0..1) -> boca.json, para a boca dos personagens seguir a fala de verdade."""
+    import wave
+    import numpy as np
+    pasta = os.path.join(KIT, projeto)
+    with wave.open(os.path.join(pasta, "narracao.wav"), "rb") as w:
+        taxa, canais, larg = w.getframerate(), w.getnchannels(), w.getsampwidth()
+        bruto = w.readframes(w.getnframes())
+    x = np.frombuffer(bruto, dtype={2: np.int16, 4: np.int32}.get(larg, np.int16)).astype(np.float32)
+    if canais > 1:
+        x = x.reshape(-1, canais).mean(axis=1)
+    janela = max(1, taxa // fps)
+    n = len(x) // janela
+    rms = np.sqrt((x[: n * janela].reshape(n, janela) ** 2).mean(axis=1)) if n else np.zeros(1)
+    ref = np.percentile(rms, 95) or 1.0
+    v = np.clip(rms / ref, 0, 1) ** 0.8
+    _salvar(os.path.join(pasta, "boca.json"), {"fps": fps, "v": [round(float(a), 3) for a in v]})
+
+
+def dirigir_projeto(projeto, pauta, duracao, formato, cfg, chave):
+    """Storyboard pelas cenas-modelo (diretor.py). A IA só escolhe o tipo de cena; se ela falhar,
+    vale a escolha automática. Confere com o validador e desenhando um quadro de cada cena."""
+    from . import diretor
+    pasta = os.path.join(KIT, projeto)
+    frases = _json(os.path.join(pasta, "frases.json"))
+    espacial = diretor.eh_espacial(pauta.get("titulo", "") + " " + pauta.get("narracao", ""))
+    tentativas = [chave, None] if chave else [None]
+    ultimo = None
+    for ch in tentativas:
+        sb = diretor.dirigir(frases, duracao, pauta, formato, cfg, ch, cerebro if ch else None, espacial)
+        _salvar(os.path.join(pasta, "storyboard.json"), sb)
+        ok, erros, _ = validar(projeto)
+        if ok:
+            ok, msg = testar_motor(projeto)
+            if ok:
+                return sb
+            erros = [msg]
+        ultimo = erros
+        print(f"[3d] {projeto}: storyboard reprovado ({erros[:2]}); tentando a escolha automática", flush=True)
+    raise RuntimeError(f"storyboard reprovado: {ultimo}")
