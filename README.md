@@ -4,33 +4,26 @@ Todo dia, sem ninguém mexer:
 
 1. Escolhe um vídeo ou episódio novo da NASA (domínio público), alternando entre as fontes.
 2. Transcreve o áudio (Whisper).
-3. **Vídeo longo animado** (6 a 8 min): a IA escreve um roteiro completo a partir do episódio, dividido em 6 capítulos narrados em português. Cada capítulo vira uma animação 3D horizontal, e no fim eles são juntados num vídeo só, com thumbnail e capítulos na descrição.
-4. **5 Shorts em animação 3D**: a IA tira do episódio 5 ideias diferentes, escreve uma narração em português para cada uma e monta as cenas no motor 3D da pasta `kit3d/` (astronautas, foguetes, planetas, rovers, satélites). A voz é grátis (Kokoro) e as legendas aparecem palavra por palavra.
-5. Envia tudo para o YouTube já **agendado**:
+3. **2 Shorts por dia em animação 3D HD (1080×1920)**: a IA tira do episódio ideias diferentes e escreve a narração em português.
+4. **Vídeo longo animado (6 a 8 min, 1920×1080) na quarta e no domingo**, em 6 capítulos narrados, com thumbnail e capítulos na descrição.
+5. Para montar as cenas, a IA só escolhe o **tipo de cena** de cada trecho (apresentador, objeto, lançamento, órbita, dentro da estação, Lua, Marte, comparação, alerta, conversa, destaque, pensando); a câmera, o enquadramento e o movimento vêm de cenas-modelo prontas (`pipeline/diretor.py`). Se a IA falhar, uma regra automática escolhe as cenas, e o vídeo sai do mesmo jeito.
+6. Os personagens têm vida própria: boca seguindo a voz, piscar, olhar, sobrancelhas, humor por frase e gravidade zero na estação.
+7. Envia tudo para o YouTube já **agendado**: Shorts às 12:15 e 17:30, vídeo longo às 19:00.
 
-| Vídeo | Horário (Brasília) |
-|---|---|
-| Short 1 | 08:45 |
-| Short 2 | 12:15 |
-| Short 3 | 15:00 |
-| Short 4 | 17:30 |
-| Vídeo longo | 19:00 |
-| Short 5 | 21:00 |
-
-A rotina roda no **GitHub Actions** às 04:30, em três etapas:
+A rotina roda no **GitHub Actions** à 01:30 (reserva às 04:30), em três etapas:
 
 | Etapa | O que faz | Tempo |
 |---|---|---|
 | preparar | episódio, transcrição, roteiros, vozes e cenas do longo e dos Shorts | 30–60 min |
-| render (×11, ao mesmo tempo) | desenha cada capítulo do longo e cada Short quadro a quadro | 20–90 min cada |
-| publicar | junta os capítulos do longo e agenda no YouTube | ~5 min |
+| render (até 20 ao mesmo tempo) | cada vídeo é dividido em pedaços de 12 s, desenhados em máquinas separadas | ~20–30 min cada pedaço |
+| publicar | junta os pedaços e os capítulos e agenda no YouTube | ~5 min |
 
 Se um Short falhar, os outros e o vídeo longo saem mesmo assim. Se algo der errado, o GitHub manda um e-mail.
 
 **O repositório precisa ser público.** O render 3D gasta umas 2–3 h de máquina por dia, bem acima dos 2.000 min/mês do plano gratuito para repositórios privados. Em repositório público os minutos são ilimitados, e as chaves (secrets) continuam escondidas.
 
-### Como os Shorts 3D são feitos
-Para cada ideia, a IA escreve o `storyboard.json` (cenas, personagens, câmera, efeitos) lendo o catálogo do kit. O validador do kit confere o storyboard. Se reprovar, a IA recebe a lista de erros e corrige, em até 3 tentativas. Se ainda assim falhar, entra um storyboard de reserva pronto (Lua, órbita, laboratório, lançamento, Marte) para o Short não se perder. Para ver o que foi gerado, baixe o pacote `lote` da execução: lá estão a narração, as frases com o tempo e o storyboard de cada Short.
+### Como as cenas são feitas
+Para cada vídeo, a narração é dividida em trechos de 3 a 5 segundos. A IA escolhe o tipo de cena de cada trecho, o que aparece e o humor; o `pipeline/diretor.py` transforma isso num `storyboard.json` com câmera e composição prontas, e o validador do kit confere desenhando um quadro de cada cena. Para ver o que foi gerado, baixe o pacote `lote` da execução: lá estão a narração, as frases com o tempo e o storyboard de cada vídeo.
 
 Para voltar ao modo antigo (trechos legendados do episódio), troque `modo: "3d"` por `modo: "recorte"` em `config.yaml`, em `shorts` e/ou em `video_longo`. Se algum capítulo do longo falhar, o vídeo sai sem ele (desde que pelo menos 60% dos capítulos fiquem prontos).
 
