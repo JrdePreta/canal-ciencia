@@ -26,9 +26,9 @@ Todos os tempos são em **segundos desde o início do vídeo** (não desde o in�
 | `audio` / `palavras` | nomes dos arquivos gerados por `node tools/voz.mjs gerar` (ficam na pasta do projeto) |
 | `legendas` | padrão: **uma palavra por vez**, branca com contorno preto, pequena, no terço inferior (como nos Shorts de referência). Opções: `palavrasPorBloco` (1 a 3), `maiusculas` (false), `corDestaque` (cor da palavra falada; padrão branca), `posicaoY` (0.68), `tamanho` (1) |
 | `ambiente.horario` | `dia`, `tarde`, `nublado` |
-| `ambiente.chao` | `grama`, `terra`, `areia`, `concreto`, `asfalto`, `madeira`, `piso`, `lua`, `marte` (padrão pelo `fundo`; não existe chão vazio) |
+| `ambiente.chao` | `grama`, `terra`, `areia`, `concreto`, `asfalto`, `madeira`, `piso`, `lua`, `marte`, `estacao` (padrão pelo `fundo`; em `orbita` não há chão) |
 | `ambiente.clima` | `limpo` (padrão) ou `chuva` (céu escuro, riscos de chuva e menos luz) |
-| `ambiente.fundo` | **sempre existe um cenário de fundo** (nunca cor sólida): `campo` (padrão: colinas com pinheiros), `cidade` (prédios com janelas), `floresta`, `deserto`, `litoral`, `industrial`, `interior` (sala), `espaco` (superfície da Lua com céu estrelado, a Terra e um planeta no céu), `marte` (céu caramelo e relevo vermelho). Veja a tabela de escolha em `docs/processos.md` |
+| `ambiente.fundo` | **sempre existe um cenário de fundo** (nunca cor sólida): `campo` (padrão: colinas com pinheiros), `cidade` (prédios com janelas), `floresta`, `deserto`, `litoral`, `industrial`, `interior` (sala), `espaco` (superfície da Lua com céu estrelado, a Terra e um planeta no céu), `marte` (céu caramelo e relevo vermelho), `orbita` (espaço aberto, sem chão: estrelas em volta e a Terra enorme embaixo; personagens flutuam), `estacao` (interior de um módulo da Estação Espacial; personagens flutuam). Veja a tabela de escolha em `docs/processos.md` |
 | `ambiente.decoracao` | `false` desliga os tufos de grama e flores (já ficam desligados em cenas com `rua_reta`/`cruzamento`) |
 | `qualidade` | `alta` (padrão: sombra suave, oclusão de luz, brilho e correção de cor) ou `basica` (mais rápida, sem pós-processamento) |
 
@@ -267,3 +267,12 @@ node tools/render.mjs projects/<nome> --capa 1.2   # capa.png do instante 1.2 s
 ```
 
 Para ver no navegador com controles: `npm run preview` e abra `http://localhost:5173/engine/player.html?projeto=projects/<nome>`.
+
+
+## Vida automática dos personagens
+
+O motor anima sozinho: respiração, cabeça e olhar (com sacadas), piscar irregular, sobrancelhas nas palavras fortes, boca
+seguindo o volume real da voz (`"boca": "boca.json"`, gerado do `narracao.wav`) e o humor de cada trecho
+(`"humores": [[t, "happy"], [t2, "surprised"], ...]`, vale para quem está falando). Em `estacao` e `orbita` os personagens
+flutuam (gravidade zero); force com `"flutua": true/false` no personagem. Efeito extra: `{ "tipo": "alarme", "de", "ate" }`
+(luz vermelha piscando nas bordas).
