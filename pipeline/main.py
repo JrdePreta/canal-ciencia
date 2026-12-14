@@ -144,6 +144,45 @@ def _conectar_youtube():
     return youtube.servico(os.environ["YT_CLIENT_ID"], os.environ["YT_CLIENT_SECRET"], os.environ["YT_REFRESH_TOKEN"])
 
 
+def _marcar_ja_publicados(yt, cfg, estado):
+    """Lê as descrições dos vídeos do canal e marca como usadas as fontes que já viraram vídeo,
+    mesmo que o estado.json não tenha registrado (ex.: uma execução que caiu no meio da publicação)."""
+    import re
+    import urllib.parse
+    links = set()
+    try:
+        up = yt.channels().list(part="contentDetails", mine=True).execute()["items"][0]["contentDetails"]["relatedPlaylists"]["uploads"]
+        tok = None
+        for _ in range(40):
+            r = yt.playlistItems().list(part="snippet", playlistId=up, maxResults=50, pageToken=tok).execute()
+            for i in r.get("items", []):
+                links.update(l.rstrip(").,;") for l in re.findall(r"https?://\S+", i["snippet"].get("description", "")))
+            tok = r.get("nextPageToken")
+            if not tok:
+                break
+    except Exception as e:
+        print(f"[canal] não consegui ler os vídeos do canal: {e}", flush=True)
+        return
+    n = 0
+    descartados = estado.setdefault("descartados", [])
+    for l in links:
+        m = re.match(r"https://images\.nasa\.gov/details/(.+)", l)
+        if m:
+            g = "nasa-video:" + urllib.parse.unquote(m.group(1))
+            if g not in estado["processados"] and g not in descartados:
+                descartados.append(g)
+                n += 1
+    try:
+        for e in fontes.listar_episodios(cfg):
+            if e.get("link") and e["link"] in links and e["guid"] not in estado["processados"]:
+                estado["processados"][e["guid"]] = {"data": "", "titulo": e["titulo"], "fonte": e["fonte"]["nome"],
+                                                    "videos": [], "sem_upload": False}
+                n += 1
+    except Exception as e:
+        print(f"[canal] não consegui conferir os podcasts: {e}", flush=True)
+    print(f"[canal] {len(links)} links nas descrições do canal; {n} fonte(s) já publicada(s) marcada(s) como usada(s).", flush=True)
+
+
 # ============================================================ 1. preparar
 def preparar(a, cfg, hoje):
     estado_path = os.path.join(RAIZ, "estado.json")
@@ -164,6 +203,7 @@ def preparar(a, cfg, hoje):
         yt = _conectar_youtube()
         canal = yt.channels().list(part="snippet", mine=True).execute()["items"][0]["snippet"]["title"]
         print(f"[youtube] conectado ao canal: {canal}", flush=True)
+        _marcar_ja_publicados(yt, cfg, estado)
 
     # 1. Episódio — prioridade para vídeos (pessoas filmadas); podcast de áudio é o plano B
     segs = None
@@ -358,6 +398,7 @@ def publicar(a, cfg, hoje):
         json.dump(itens, f, ensure_ascii=False, indent=2)
 
     ids = []
+    falhou = False
     if not a.sem_upload:
         from . import youtube
 
@@ -378,10 +419,20 @@ def publicar(a, cfg, hoje):
             quando = youtube.horario_publicacao(horarios.get(it["nome"], "20:00"), pub["fuso"], dia_minimo=dia_minimo)
             dias.append(dt.datetime.fromisoformat(quando.replace(".000Z", "+00:00"))
                         .astimezone(youtube.ZoneInfo(pub["fuso"])).date())
-            vid = youtube.enviar(yt, os.path.join(pasta, it["video"]), it["titulo"], it["descricao"], it["tags"], quando,
-                                 pub["categoria_id"], it["thumb"] and os.path.join(pasta, it["thumb"]),
-                                 idioma_audio=it.get("idioma_audio", "en"))
+            try:
+                vid = youtube.enviar(yt, os.path.join(pasta, it["video"]), it["titulo"], it["descricao"], it["tags"], quando,
+                                     pub["categoria_id"], it["thumb"] and os.path.join(pasta, it["thumb"]),
+                                     idioma_audio=it.get("idioma_audio", "en"))
+            except Exception as e:  # ex.: cota diária do YouTube esgotada — guarda o que já subiu
+                print(f"[publicar] {it['nome']} não foi enviado: {e}", flush=True)
+                falhou = True
+                break
             ids.append({"nome": it["nome"], "id": vid, "publica_em": quando, "titulo": it["titulo"]})
+            if not lote.get("teste"):  # registra a cada envio: se algo cair depois, a fonte não se repete amanhã
+                estado["processados"][ep["guid"]] = {"data": hoje, "titulo": ep["titulo"], "fonte": ep["fonte"]["nome"],
+                                                     "videos": ids, "sem_upload": a.sem_upload}
+                estado["ultimo_dia_agendado"] = max(dias).isoformat()
+                fontes.salvar_estado(estado_path, estado)
         if dias:
             estado["ultimo_dia_agendado"] = max(dias).isoformat()
 
@@ -392,6 +443,8 @@ def publicar(a, cfg, hoje):
             estado["ultima_fonte"] = ep["fonte"]["nome"]
         fontes.salvar_estado(estado_path, estado)
     print(f"Concluído: {len(itens)} vídeo(s) {'gerados' if a.sem_upload else 'agendados'}.")
+    if falhou:
+        sys.exit("Parte dos vídeos não subiu (veja acima); o que subiu ficou registrado no estado.")
 
 
 def main():
