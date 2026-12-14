@@ -192,7 +192,7 @@ jobs:
           retention-days: 7
 
       - name: Salvar estado (episódios já usados)
-        if: success() && env.SEM_UPLOAD == ''
+        if: always() && env.SEM_UPLOAD == ''
         run: |
           git config user.name "canal-bot"
           git config user.email "canal-bot@users.noreply.github.com"
