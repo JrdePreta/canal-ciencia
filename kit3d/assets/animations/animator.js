@@ -131,11 +131,56 @@ export function moveSpeed(character, clipName, params = {}) {
 
 // ---------- aplicar no personagem ----------
 
+const hash = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+
+// piscar irregular (2 a 5 s), às vezes duplo — fica bem menos robótico que um período fixo
 export function blinkFactor(t, seed = 0) {
-  const period = 3.4;
-  const ph = (t + seed * period * 1.7) % period;
-  const dur = 0.16;
-  return ph < dur ? 1 - Math.sin((ph / dur) * Math.PI) : 1;
+  const dur = 0.15;
+  let t0 = -seed * 1.3;
+  for (let i = 0; i < 400 && t0 <= t + 0.01; i++) {
+    const intervalo = 2 + hash(i + seed * 17) * 3;
+    const duplo = hash(i * 3 + seed) < 0.2;
+    for (const off of duplo ? [0, 0.28] : [0]) {
+      const ph = t - (t0 + off);
+      if (ph >= 0 && ph < dur) return 1 - Math.sin((ph / dur) * Math.PI);
+    }
+    t0 += intervalo;
+  }
+  return 1;
+}
+
+const onda = (t, s) => Math.sin(t * 1.3 + s) * 0.6 + Math.sin(t * 2.7 + s * 1.7) * 0.3 + Math.sin(t * 0.6 + s * 3.1) * 0.4;
+
+// "Vida": movimentos pequenos que deixam o boneco vivo, somados à pose dos clips.
+//   v = { falando, enfase (0..1, pulso na palavra forte), humor (nome de expressão), flutua (gravidade zero) }
+export function aplicarVida(character, pose, t, v = {}) {
+  const s = (character.seed || 0) * 10 + 1;
+  const add = (j, d) => { const r = pose[j] || [0, 0, 0]; pose[j] = [r[0] + d[0], r[1] + d[1], r[2] + d[2]]; };
+  const fala = v.falando ? 1 : 0;
+  const enf = v.enfase || 0;
+  add('chest', [Math.sin(t * 1.6 + s) * 1.8, onda(t * 0.4, s) * 1.5, 0]);   // respiração e balanço
+  add('spine', [0, onda(t * 0.3, s + 5) * 1.2, onda(t * 0.35, s + 6) * 1.0]);
+  add('head', [onda(t * 0.9, s) * 2.2 - fala * enf * 8, onda(t * 0.55, s + 2) * (fala ? 5 : 7), onda(t * 0.7, s + 4) * 3]);
+  const face = { ...(pose.face || {}) };
+  if (v.humor && EXPRESSIONS[v.humor]) {
+    for (const [k, val] of Object.entries(EXPRESSIONS[v.humor])) if (k !== 'mouthOpen' && face[k] === undefined) face[k] = val;
+  }
+  face.browRaise = (face.browRaise ?? 0) + fala * enf * 0.55 + Math.max(0, onda(t * 0.5, s + 9) - 0.9) * 0.4;
+  if (!face.look) {
+    const passo = Math.floor((t + s) / (fala ? 1.8 : 1.2));
+    face.look = fala ? [(hash(passo + s) - 0.5) * 0.3, (hash(passo * 7 + s) - 0.5) * 0.2]
+      : [(hash(passo + s) - 0.5) * 1.2, (hash(passo * 7 + s) - 0.5) * 0.6];
+  }
+  pose.face = face;
+  if (v.flutua) {
+    const hp = pose.hipsPos || [0, 0, 0];
+    pose.hipsPos = [hp[0] + onda(t * 0.25, s) * 0.08, hp[1] + 0.35 + Math.sin(t * 1.05 + s) * 0.12, hp[2]];
+    add('hips', [onda(t * 0.2, s + 1) * 6, onda(t * 0.15, s + 3) * 10, onda(t * 0.22, s + 7) * 7]);
+    add('legL', [-22 + Math.sin(t * 0.9 + s) * 6, 0, 5]); add('shinL', [34, 0, 0]);
+    add('legR', [-12 + Math.sin(t * 0.8 + s + 1) * 6, 0, -5]); add('shinR', [22, 0, 0]);
+    if (!fala) { add('armL', [0, 0, -18 + Math.sin(t * 0.7 + s) * 6]); add('armR', [0, 0, 18 - Math.sin(t * 0.6 + s) * 6]); }
+  }
+  return pose;
 }
 
 // Aplica uma pose (de sampleClip/evaluateTimeline) ao personagem. Sempre parte do repouso.
@@ -218,6 +263,7 @@ export function evaluateTimeline(character, layers, t) {
 
 export function animate(character, layers, t, opts = {}) {
   const pose = evaluateTimeline(character, layers, t);
+  if (opts.vida) aplicarVida(character, pose, t, opts.vida);
   applyPose(character, pose, { t, blink: opts.blink });
   return pose;
 }
