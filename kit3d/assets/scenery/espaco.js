@@ -208,7 +208,7 @@ register('planeta', {
     eixo.position.y = p.raio * (p.aneis ? 1.75 : 1.4); // flutua um pouco (planeta inclinado não encosta no chão)
     eixo.rotation.z = p.inclinacao * DEG;
     g.add(eixo);
-    const geo = new THREE.IcosahedronGeometry(p.raio, 3);
+    const geo = new THREE.IcosahedronGeometry(p.raio, p.raio > 10 ? 5 : 3); // planeta enorme (fundo) com mais detalhe
     const pos = geo.attributes.position;
     const cores = new Float32Array(pos.count * 3);
     const c1 = new THREE.Color(p.cor), c2 = new THREE.Color(p.cor2), c3 = new THREE.Color(p.cor3), c = new THREE.Color();
