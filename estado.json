@@ -417,12 +417,38 @@
         }
       ],
       "sem_upload": false
+    },
+    "nasa-video:jsc2026m000080_ArtemisIICrewNewsConference": {
+      "data": "2026-12-15",
+      "titulo": "Artemis II Crew News Conference",
+      "fonte": "NASA",
+      "videos": [
+        {
+          "nome": "longo",
+          "id": "ODvIB2-eHG0",
+          "publica_em": "2026-12-16T22:00:00.000Z",
+          "titulo": "Os Segredos Revelados da Missao Artemis II ao Redor da Lua"
+        },
+        {
+          "nome": "short1",
+          "id": "xMxW6EwGyZU",
+          "publica_em": "2026-12-16T15:15:00.000Z",
+          "titulo": "O que acontece quando você come biscoito de bordo na Lua? #Shorts"
+        },
+        {
+          "nome": "short2",
+          "id": "9GmK7oZ62wU",
+          "publica_em": "2026-12-16T20:30:00.000Z",
+          "titulo": "Por que caber em quatro pessoas na nave Orion é um desafio? #Shorts"
+        }
+      ],
+      "sem_upload": false
     }
   },
   "ultima_fonte": "Houston We Have a Podcast",
   "publicacoes": [],
-  "ultimo_dia_agendado": "2026-12-15",
-  "ultima_busca": "news conference",
+  "ultimo_dia_agendado": "2026-12-16",
+  "ultima_busca": "Artemis II crew",
   "descartados": [
     "nasa-video:KSC-20261023-VP-RTD01-001-ARTEMIS-ACCELERATION-CONFERENCE-PROGRAM-1080-M27955",
     "nasa-video:KSC-20261023-VP-RTD01-001-ARTEMIS-ACCELERATION-CONFERENCE-PROGRAM-4k-M27955",
