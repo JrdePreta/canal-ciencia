@@ -443,12 +443,32 @@
         }
       ],
       "sem_upload": false
+    },
+    "nasa-video:GSFC_20250130_NSL_OREX_RESULTS_EP61": {
+      "data": "2026-12-16",
+      "titulo": "NASA Science Live: Asteroid Bennu Originated from World with Ingredients and Conditions for Life",
+      "fonte": "NASA",
+      "videos": [
+        {
+          "nome": "short1",
+          "id": "gw7DEz2JYxU",
+          "publica_em": "2026-12-17T15:15:00.000Z",
+          "titulo": "Cientistas fizeram chá de asteroide e acharam vida? #Shorts"
+        },
+        {
+          "nome": "short2",
+          "id": "vyQckSPjEvA",
+          "publica_em": "2026-12-17T20:30:00.000Z",
+          "titulo": "O dia em que um asteroide quase engoliu uma nave #Shorts"
+        }
+      ],
+      "sem_upload": false
     }
   },
   "ultima_fonte": "Houston We Have a Podcast",
   "publicacoes": [],
-  "ultimo_dia_agendado": "2026-12-16",
-  "ultima_busca": "Artemis II crew",
+  "ultimo_dia_agendado": "2026-12-17",
+  "ultima_busca": "NASA Science Live",
   "descartados": [
     "nasa-video:KSC-20261023-VP-RTD01-001-ARTEMIS-ACCELERATION-CONFERENCE-PROGRAM-1080-M27955",
     "nasa-video:KSC-20261023-VP-RTD01-001-ARTEMIS-ACCELERATION-CONFERENCE-PROGRAM-4k-M27955",
