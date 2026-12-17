@@ -463,12 +463,32 @@
         }
       ],
       "sem_upload": false
+    },
+    "nasa-video:iss072m263461723_Space_Station_Crew_Answers_Stuttgart_Junior_High_School_Student_Questions_241211": {
+      "data": "2026-12-17",
+      "titulo": "Space Station Crew Answers Stuttgart Junior High School Student Questions – Wednesday, December 11, 2024",
+      "fonte": "NASA",
+      "videos": [
+        {
+          "nome": "short1",
+          "id": "MgdXzEyciJY",
+          "publica_em": "2026-12-18T15:15:00.000Z",
+          "titulo": "O Que Acontece Com Peixes no Espaço? #Shorts"
+        },
+        {
+          "nome": "short2",
+          "id": "frSt0DCeFUQ",
+          "publica_em": "2026-12-18T20:30:00.000Z",
+          "titulo": "O Segredo da Escotilha Sem Vazar Ar #Shorts"
+        }
+      ],
+      "sem_upload": false
     }
   },
   "ultima_fonte": "Houston We Have a Podcast",
   "publicacoes": [],
-  "ultimo_dia_agendado": "2026-12-17",
-  "ultima_busca": "NASA Science Live",
+  "ultimo_dia_agendado": "2026-12-18",
+  "ultima_busca": "student questions",
   "descartados": [
     "nasa-video:KSC-20261023-VP-RTD01-001-ARTEMIS-ACCELERATION-CONFERENCE-PROGRAM-1080-M27955",
     "nasa-video:KSC-20261023-VP-RTD01-001-ARTEMIS-ACCELERATION-CONFERENCE-PROGRAM-4k-M27955",
