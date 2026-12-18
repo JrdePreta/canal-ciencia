@@ -483,12 +483,32 @@
         }
       ],
       "sem_upload": false
+    },
+    "nasa-video:iss075m263431743_CSA_Astronaut_Discusses_Life_in_Space_with_Exploring_by_the_Seat_of_Your_Pants_261209": {
+      "data": "2026-12-18",
+      "titulo": "CSA Astronaut Discusses Life in Space with “Exploring by the Seat of Your Pants” – December 9, 2026",
+      "fonte": "NASA",
+      "videos": [
+        {
+          "nome": "short1",
+          "id": "-ZR62uTpTDE",
+          "publica_em": "2026-12-19T15:15:00.000Z",
+          "titulo": "Uma Bússola Funciona Fora da Terra? Astronauta Explica #Shorts"
+        },
+        {
+          "nome": "short2",
+          "id": "2RzXBYGJL3Q",
+          "publica_em": "2026-12-19T20:30:00.000Z",
+          "titulo": "O Que Acontece se um Astronauta Ficar Doente no Espaço? #Shorts"
+        }
+      ],
+      "sem_upload": false
     }
   },
   "ultima_fonte": "Houston We Have a Podcast",
   "publicacoes": [],
-  "ultimo_dia_agendado": "2026-12-18",
-  "ultima_busca": "student questions",
+  "ultimo_dia_agendado": "2026-12-19",
+  "ultima_busca": "discuss life in space",
   "descartados": [
     "nasa-video:KSC-20261023-VP-RTD01-001-ARTEMIS-ACCELERATION-CONFERENCE-PROGRAM-1080-M27955",
     "nasa-video:KSC-20261023-VP-RTD01-001-ARTEMIS-ACCELERATION-CONFERENCE-PROGRAM-4k-M27955",
