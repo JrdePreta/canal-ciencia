@@ -503,12 +503,38 @@
         }
       ],
       "sem_upload": false
+    },
+    "nasa-video:KSC-20261001-VP-RTD02-0001-SpaceX_Crew_13_Postlaunch_News_Conference-1080p-M26155": {
+      "data": "2026-12-19",
+      "titulo": "NASA's SpaceX Crew-13 Postlaunch News Conference - 1080p",
+      "fonte": "NASA",
+      "videos": [
+        {
+          "nome": "longo",
+          "id": "Eo7LY2uEuaM",
+          "publica_em": "2026-12-20T22:00:00.000Z",
+          "titulo": "Os Segredos do Voo Recorde da Tripulacao Treze ao Espaco"
+        },
+        {
+          "nome": "short1",
+          "id": "DTlwcNHVXdg",
+          "publica_em": "2026-12-20T15:15:00.000Z",
+          "titulo": "O Escorregador Secreto Para Fugir de Foguetes #Shorts"
+        },
+        {
+          "nome": "short2",
+          "id": "MpHd2dN2vgQ",
+          "publica_em": "2026-12-20T20:30:00.000Z",
+          "titulo": "Por Que Astronautas Levam Bichinhos de Crochê? #Shorts"
+        }
+      ],
+      "sem_upload": false
     }
   },
   "ultima_fonte": "Houston We Have a Podcast",
   "publicacoes": [],
-  "ultimo_dia_agendado": "2026-12-19",
-  "ultima_busca": "discuss life in space",
+  "ultimo_dia_agendado": "2026-12-20",
+  "ultima_busca": "news conference",
   "descartados": [
     "nasa-video:KSC-20261023-VP-RTD01-001-ARTEMIS-ACCELERATION-CONFERENCE-PROGRAM-1080-M27955",
     "nasa-video:KSC-20261023-VP-RTD01-001-ARTEMIS-ACCELERATION-CONFERENCE-PROGRAM-4k-M27955",
