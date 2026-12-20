@@ -529,16 +529,37 @@
         }
       ],
       "sem_upload": false
+    },
+    "nasa-video:jsc2025m000167-Artemis_Media_Days-Artemis_Crew_News_Conference": {
+      "data": "2026-12-20",
+      "titulo": "Artemis II Crew News Conference - 9-24-2025",
+      "fonte": "NASA",
+      "videos": [
+        {
+          "nome": "short1",
+          "id": "2NL8UgWZZ58",
+          "publica_em": "2026-12-21T15:15:00.000Z",
+          "titulo": "Por Que Astronautas Levam Células Vivas ao Espaço? #Shorts"
+        },
+        {
+          "nome": "short2",
+          "id": "lub-UFZBvOY",
+          "publica_em": "2026-12-21T20:30:00.000Z",
+          "titulo": "Pilotando uma Nave Espacial na Mão em Órbita #Shorts"
+        }
+      ],
+      "sem_upload": false
     }
   },
   "ultima_fonte": "Houston We Have a Podcast",
   "publicacoes": [],
-  "ultimo_dia_agendado": "2026-12-20",
-  "ultima_busca": "news conference",
+  "ultimo_dia_agendado": "2026-12-21",
+  "ultima_busca": "Artemis II crew",
   "descartados": [
     "nasa-video:KSC-20261023-VP-RTD01-001-ARTEMIS-ACCELERATION-CONFERENCE-PROGRAM-1080-M27955",
     "nasa-video:KSC-20261023-VP-RTD01-001-ARTEMIS-ACCELERATION-CONFERENCE-PROGRAM-4k-M27955",
     "nasa-video:Iss075m262711555_NASA_Astronaut_Discusses_Life_in_Space_with_ST._Jude’s_Hospital_in_Memphis_260928",
-    "nasa-video:iss075m262891630_NASA_Astronauts_Discuss_Life_in_Space_with_Florida_Students_261016"
+    "nasa-video:iss075m262891630_NASA_Astronauts_Discuss_Life_in_Space_with_Florida_Students_261016",
+    "nasa-video:jsc2026m000054_Artemis_II_Crew_Talks_about_the_Moon_AVAIL"
   ]
 }
