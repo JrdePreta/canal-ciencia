@@ -549,12 +549,32 @@
         }
       ],
       "sem_upload": false
+    },
+    "nasa-video:GSFC_NSL_Parker_Solar_Probe_Ep61": {
+      "data": "2026-12-21",
+      "titulo": "NASA Science Live: Parker Solar Probe Nears Historic Close Encounter with the Sun [Episode 61]",
+      "fonte": "NASA",
+      "videos": [
+        {
+          "nome": "short1",
+          "id": "iLReXkPjT8M",
+          "publica_em": "2026-12-22T15:15:00.000Z",
+          "titulo": "Toques de Fogo: Como a Sonda Parker Vence o Sol #Shorts"
+        },
+        {
+          "nome": "short2",
+          "id": "E-xaeazcmis",
+          "publica_em": "2026-12-22T20:30:00.000Z",
+          "titulo": "O Objeto Mais Rápido Feito Pelo Homem no Espaço #Shorts"
+        }
+      ],
+      "sem_upload": false
     }
   },
   "ultima_fonte": "Houston We Have a Podcast",
   "publicacoes": [],
-  "ultimo_dia_agendado": "2026-12-21",
-  "ultima_busca": "Artemis II crew",
+  "ultimo_dia_agendado": "2026-12-22",
+  "ultima_busca": "NASA Science Live",
   "descartados": [
     "nasa-video:KSC-20261023-VP-RTD01-001-ARTEMIS-ACCELERATION-CONFERENCE-PROGRAM-1080-M27955",
     "nasa-video:KSC-20261023-VP-RTD01-001-ARTEMIS-ACCELERATION-CONFERENCE-PROGRAM-4k-M27955",
