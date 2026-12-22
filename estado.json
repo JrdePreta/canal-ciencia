@@ -569,12 +569,38 @@
         }
       ],
       "sem_upload": false
+    },
+    "nasa-video:iss072m263391434_NASA_Astronaut_Suni_Williams_Answers_Needham,_Massachusetts_Student_Questions_241204": {
+      "data": "2026-12-22",
+      "titulo": "Suni Williams Answers Needham, Massachusetts Student Questions – Wednesday, December 4, 2024",
+      "fonte": "NASA",
+      "videos": [
+        {
+          "nome": "longo",
+          "id": "oXNHb6vID_s",
+          "publica_em": "2026-12-23T22:00:00.000Z",
+          "titulo": "Como se Constrói e Vive na Estação Espacial Internacional"
+        },
+        {
+          "nome": "short1",
+          "id": "3oGvK8LbWu0",
+          "publica_em": "2026-12-23T15:15:00.000Z",
+          "titulo": "Como se constrói uma estação espacial no espaço? #Shorts"
+        },
+        {
+          "nome": "short2",
+          "id": "rIw9f5uBedw",
+          "publica_em": "2026-12-23T20:30:00.000Z",
+          "titulo": "Como é a aurora boreal vista de dentro do espaço? #Shorts"
+        }
+      ],
+      "sem_upload": false
     }
   },
   "ultima_fonte": "Houston We Have a Podcast",
   "publicacoes": [],
-  "ultimo_dia_agendado": "2026-12-22",
-  "ultima_busca": "NASA Science Live",
+  "ultimo_dia_agendado": "2026-12-23",
+  "ultima_busca": "student questions",
   "descartados": [
     "nasa-video:KSC-20261023-VP-RTD01-001-ARTEMIS-ACCELERATION-CONFERENCE-PROGRAM-1080-M27955",
     "nasa-video:KSC-20261023-VP-RTD01-001-ARTEMIS-ACCELERATION-CONFERENCE-PROGRAM-4k-M27955",
