@@ -615,12 +615,32 @@
         }
       ],
       "sem_upload": false
+    },
+    "nasa-video:iss075m262591843_NASA’s_SpaceX_Crew-12_Participate_in_Pre-Departure_News_Conference_260916": {
+      "data": "2026-12-24",
+      "titulo": "NASA’s SpaceX Crew-12 Participate in Pre-Departure News Conference – Wednesday, September 16, 2026",
+      "fonte": "NASA",
+      "videos": [
+        {
+          "nome": "short1",
+          "id": "8EzO5qcqiAs",
+          "publica_em": "2026-12-25T15:15:00.000Z",
+          "titulo": "A incrível sensação de levitar solto no espaço sideral #Shorts"
+        },
+        {
+          "nome": "short2",
+          "id": "Wi1b3b6ISpU",
+          "publica_em": "2026-12-25T20:30:00.000Z",
+          "titulo": "Por que líquidos se comportam de forma estranha no espaço #Shorts"
+        }
+      ],
+      "sem_upload": false
     }
   },
   "ultima_fonte": "Houston We Have a Podcast",
   "publicacoes": [],
-  "ultimo_dia_agendado": "2026-12-24",
-  "ultima_busca": "discuss life in space",
+  "ultimo_dia_agendado": "2026-12-25",
+  "ultima_busca": "news conference",
   "descartados": [
     "nasa-video:KSC-20261023-VP-RTD01-001-ARTEMIS-ACCELERATION-CONFERENCE-PROGRAM-1080-M27955",
     "nasa-video:KSC-20261023-VP-RTD01-001-ARTEMIS-ACCELERATION-CONFERENCE-PROGRAM-4k-M27955",
