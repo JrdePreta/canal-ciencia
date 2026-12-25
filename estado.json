@@ -635,12 +635,32 @@
         }
       ],
       "sem_upload": false
+    },
+    "nasa-video:GSFC_NSL_Climate_Ep60": {
+      "data": "2026-12-25",
+      "titulo": "NASA Science Live: Climate Edition - Innovations for a Sustainable Future [Episode 60]",
+      "fonte": "NASA",
+      "videos": [
+        {
+          "nome": "short1",
+          "id": "oXNgjLMCeKk",
+          "publica_em": "2026-12-26T15:15:00.000Z",
+          "titulo": "Como a Exploração Espacial Mudou os Elevadores #Shorts"
+        },
+        {
+          "nome": "short2",
+          "id": "_JQYSLbIqCI",
+          "publica_em": "2026-12-26T20:30:00.000Z",
+          "titulo": "Como um Telescópio Espacial Rastreia Ursos-Polares #Shorts"
+        }
+      ],
+      "sem_upload": false
     }
   },
   "ultima_fonte": "Houston We Have a Podcast",
   "publicacoes": [],
-  "ultimo_dia_agendado": "2026-12-25",
-  "ultima_busca": "news conference",
+  "ultimo_dia_agendado": "2026-12-26",
+  "ultima_busca": "NASA Science Live",
   "descartados": [
     "nasa-video:KSC-20261023-VP-RTD01-001-ARTEMIS-ACCELERATION-CONFERENCE-PROGRAM-1080-M27955",
     "nasa-video:KSC-20261023-VP-RTD01-001-ARTEMIS-ACCELERATION-CONFERENCE-PROGRAM-4k-M27955",
