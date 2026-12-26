@@ -655,12 +655,38 @@
         }
       ],
       "sem_upload": false
+    },
+    "nasa-video:iss071m261631914_NASA_Astronaut_Butch_Willmore_Answers_Tennessee_Student_Questions_240611": {
+      "data": "2026-12-26",
+      "titulo": "NASA Astronaut Butch Willmore Answers Tennessee Student Questions – Tuesday, June 11, 2024",
+      "fonte": "NASA",
+      "videos": [
+        {
+          "nome": "longo",
+          "id": "U-s2Uny0l3I",
+          "publica_em": "2026-12-27T22:00:00.000Z",
+          "titulo": "O Que Acontece ao Lançar uma Nave e Viver no Espaço?"
+        },
+        {
+          "nome": "short1",
+          "id": "33g43r16TMg",
+          "publica_em": "2026-12-27T15:15:00.000Z",
+          "titulo": "Por Que Astronautas Dormem Amarrados na Parede? #Shorts"
+        },
+        {
+          "nome": "short2",
+          "id": "oJzWGW5gOQc",
+          "publica_em": "2026-12-27T20:30:00.000Z",
+          "titulo": "O Tranco Violento na Decolagem de um Foguete #Shorts"
+        }
+      ],
+      "sem_upload": false
     }
   },
   "ultima_fonte": "Houston We Have a Podcast",
   "publicacoes": [],
-  "ultimo_dia_agendado": "2026-12-26",
-  "ultima_busca": "NASA Science Live",
+  "ultimo_dia_agendado": "2026-12-27",
+  "ultima_busca": "student questions",
   "descartados": [
     "nasa-video:KSC-20261023-VP-RTD01-001-ARTEMIS-ACCELERATION-CONFERENCE-PROGRAM-1080-M27955",
     "nasa-video:KSC-20261023-VP-RTD01-001-ARTEMIS-ACCELERATION-CONFERENCE-PROGRAM-4k-M27955",
