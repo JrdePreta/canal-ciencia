@@ -681,12 +681,32 @@
         }
       ],
       "sem_upload": false
+    },
+    "nasa-video:iss075m263221548_CSA_Astronaut_Discusses_Life_in_Space_261118": {
+      "data": "2026-12-27",
+      "titulo": "CSA Astronaut Discusses Life in Space – Wednesday, November 18, 2026",
+      "fonte": "NASA",
+      "videos": [
+        {
+          "nome": "short1",
+          "id": "d_1xk96oXkc",
+          "publica_em": "2026-12-28T15:15:00.000Z",
+          "titulo": "Como Treinar Numa Piscina Salva Astronautas no Espaço #Shorts"
+        },
+        {
+          "nome": "short2",
+          "id": "SFmSuc8gDHg",
+          "publica_em": "2026-12-28T20:30:00.000Z",
+          "titulo": "O Que o Astronauta Sente ao Olhar a Terra do Espaço #Shorts"
+        }
+      ],
+      "sem_upload": false
     }
   },
   "ultima_fonte": "Houston We Have a Podcast",
   "publicacoes": [],
-  "ultimo_dia_agendado": "2026-12-27",
-  "ultima_busca": "student questions",
+  "ultimo_dia_agendado": "2026-12-28",
+  "ultima_busca": "discuss life in space",
   "descartados": [
     "nasa-video:KSC-20261023-VP-RTD01-001-ARTEMIS-ACCELERATION-CONFERENCE-PROGRAM-1080-M27955",
     "nasa-video:KSC-20261023-VP-RTD01-001-ARTEMIS-ACCELERATION-CONFERENCE-PROGRAM-4k-M27955",
