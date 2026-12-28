@@ -701,12 +701,32 @@
         }
       ],
       "sem_upload": false
+    },
+    "nasa-video:KSC-20260830-VP-FMX02-0001-Roman_Space_Telescope_Postlaunch_News_Conference_1080p-M26245": {
+      "data": "2026-12-28",
+      "titulo": "NASA's Nancy Grace Roman Space Telescope Postlaunch News Conference - 1080p",
+      "fonte": "NASA",
+      "videos": [
+        {
+          "nome": "short1",
+          "id": "mWzM-t6k0JI",
+          "publica_em": "2026-12-29T15:15:00.000Z",
+          "titulo": "O Telescópio que Enxerga Cem Vezes Mais que o Hubble #Shorts"
+        },
+        {
+          "nome": "short2",
+          "id": "DutcfOH36c0",
+          "publica_em": "2026-12-29T20:30:00.000Z",
+          "titulo": "Como Cientistas Acham Agulhas no Palheiro Espacial #Shorts"
+        }
+      ],
+      "sem_upload": false
     }
   },
   "ultima_fonte": "Houston We Have a Podcast",
   "publicacoes": [],
-  "ultimo_dia_agendado": "2026-12-28",
-  "ultima_busca": "discuss life in space",
+  "ultimo_dia_agendado": "2026-12-29",
+  "ultima_busca": "news conference",
   "descartados": [
     "nasa-video:KSC-20261023-VP-RTD01-001-ARTEMIS-ACCELERATION-CONFERENCE-PROGRAM-1080-M27955",
     "nasa-video:KSC-20261023-VP-RTD01-001-ARTEMIS-ACCELERATION-CONFERENCE-PROGRAM-4k-M27955",
