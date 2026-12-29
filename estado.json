@@ -721,12 +721,38 @@
         }
       ],
       "sem_upload": false
+    },
+    "nasa-video:GSFC_NSL_ESP_EuroClipper_Ep59": {
+      "data": "2026-12-29",
+      "titulo": "NASA Science Live: ¿Podría la luna Europa de Júpiter albergar vida? | La misión Europa Clipper lo investigará [Episode 59]",
+      "fonte": "NASA",
+      "videos": [
+        {
+          "nome": "longo",
+          "id": "Hd8N51lNeDk",
+          "publica_em": "2026-12-30T22:00:00.000Z",
+          "titulo": "O Mistério do Oceano Escondido em Europa e a Nave Europa Clipper"
+        },
+        {
+          "nome": "short1",
+          "id": "3f5487haLiE",
+          "publica_em": "2026-12-30T15:15:00.000Z",
+          "titulo": "Como Usar Planetas para Pegar Impulso no Espaço #Shorts"
+        },
+        {
+          "nome": "short2",
+          "id": "FsN43KGx0j0",
+          "publica_em": "2026-12-30T20:30:00.000Z",
+          "titulo": "O Oceano Escondido sob o Gelo de Europa #Shorts"
+        }
+      ],
+      "sem_upload": false
     }
   },
   "ultima_fonte": "Houston We Have a Podcast",
   "publicacoes": [],
-  "ultimo_dia_agendado": "2026-12-29",
-  "ultima_busca": "news conference",
+  "ultimo_dia_agendado": "2026-12-30",
+  "ultima_busca": "NASA Science Live",
   "descartados": [
     "nasa-video:KSC-20261023-VP-RTD01-001-ARTEMIS-ACCELERATION-CONFERENCE-PROGRAM-1080-M27955",
     "nasa-video:KSC-20261023-VP-RTD01-001-ARTEMIS-ACCELERATION-CONFERENCE-PROGRAM-4k-M27955",
