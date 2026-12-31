@@ -767,12 +767,32 @@
         }
       ],
       "sem_upload": false
+    },
+    "nasa-video:iss075m263141608 _NASA_Astronauts_Discuss_Life_in_Space_with_Florida_Students_261110": {
+      "data": "2026-12-31",
+      "titulo": "NASA Astronauts Discuss Life in Space with Florida Students – Tuesday, November 10, 2026",
+      "fonte": "NASA",
+      "videos": [
+        {
+          "nome": "short1",
+          "id": "7Ytg5hLKqQA",
+          "publica_em": "2027-01-01T15:15:00.000Z",
+          "titulo": "Como Cientistas Imprimem Órgãos no Espaço #Shorts"
+        },
+        {
+          "nome": "short2",
+          "id": "nyU9G5LeV3k",
+          "publica_em": "2027-01-01T20:30:00.000Z",
+          "titulo": "O Que Acontece ao Olhar Tempestades do Espaço? #Shorts"
+        }
+      ],
+      "sem_upload": false
     }
   },
   "ultima_fonte": "Houston We Have a Podcast",
   "publicacoes": [],
-  "ultimo_dia_agendado": "2026-12-31",
-  "ultima_busca": "student questions",
+  "ultimo_dia_agendado": "2027-01-01",
+  "ultima_busca": "discuss life in space",
   "descartados": [
     "nasa-video:KSC-20261023-VP-RTD01-001-ARTEMIS-ACCELERATION-CONFERENCE-PROGRAM-1080-M27955",
     "nasa-video:KSC-20261023-VP-RTD01-001-ARTEMIS-ACCELERATION-CONFERENCE-PROGRAM-4k-M27955",
