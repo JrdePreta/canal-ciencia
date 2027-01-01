@@ -787,12 +787,32 @@
         }
       ],
       "sem_upload": false
+    },
+    "nasa-video:KSC-20260829-VP-FMX02-0001-Roman_Space_Telescope_Prelaunch_News_Conference-1080p-M26243": {
+      "data": "2027-01-01",
+      "titulo": "NASA's Nancy Grace Roman Space Telescope Prelaunch News Conference - 1080p",
+      "fonte": "NASA",
+      "videos": [
+        {
+          "nome": "short1",
+          "id": "rM2YPCAKO2A",
+          "publica_em": "2027-01-02T15:15:00.000Z",
+          "titulo": "O Telescópio que Gera Dados até a Lua! #Shorts"
+        },
+        {
+          "nome": "short2",
+          "id": "eX94nXCyOdU",
+          "publica_em": "2027-01-02T20:30:00.000Z",
+          "titulo": "O Telescópio do Tamanho de um Ônibus! #Shorts"
+        }
+      ],
+      "sem_upload": false
     }
   },
   "ultima_fonte": "Houston We Have a Podcast",
   "publicacoes": [],
-  "ultimo_dia_agendado": "2027-01-01",
-  "ultima_busca": "discuss life in space",
+  "ultimo_dia_agendado": "2027-01-02",
+  "ultima_busca": "news conference",
   "descartados": [
     "nasa-video:KSC-20261023-VP-RTD01-001-ARTEMIS-ACCELERATION-CONFERENCE-PROGRAM-1080-M27955",
     "nasa-video:KSC-20261023-VP-RTD01-001-ARTEMIS-ACCELERATION-CONFERENCE-PROGRAM-4k-M27955",
