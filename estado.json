@@ -807,12 +807,38 @@
         }
       ],
       "sem_upload": false
+    },
+    "nasa-video:GSFC_NSL_EuropaClipper_EP58": {
+      "data": "2027-01-02",
+      "titulo": "NASA Science Live: Could Jupiter's Moon Europa Support Life? | Europa Clipper Mission to Investigate [Episode 58]",
+      "fonte": "NASA",
+      "videos": [
+        {
+          "nome": "longo",
+          "id": "yLkYQTOkcHo",
+          "publica_em": "2027-01-03T22:00:00.000Z",
+          "titulo": "O Segredo Sob o Gelo de Europa e a Busca por Vida"
+        },
+        {
+          "nome": "short1",
+          "id": "0ZwVCZ0Udno",
+          "publica_em": "2027-01-03T15:15:00.000Z",
+          "titulo": "O Cofre Secreto que Protege os Computadores no Espaço #Shorts"
+        },
+        {
+          "nome": "short2",
+          "id": "mncdMblzGoA",
+          "publica_em": "2027-01-03T20:30:00.000Z",
+          "titulo": "A Manobra dos 50 Rasantes em Uma Lua Congelada #Shorts"
+        }
+      ],
+      "sem_upload": false
     }
   },
   "ultima_fonte": "Houston We Have a Podcast",
   "publicacoes": [],
-  "ultimo_dia_agendado": "2027-01-02",
-  "ultima_busca": "news conference",
+  "ultimo_dia_agendado": "2027-01-03",
+  "ultima_busca": "NASA Science Live",
   "descartados": [
     "nasa-video:KSC-20261023-VP-RTD01-001-ARTEMIS-ACCELERATION-CONFERENCE-PROGRAM-1080-M27955",
     "nasa-video:KSC-20261023-VP-RTD01-001-ARTEMIS-ACCELERATION-CONFERENCE-PROGRAM-4k-M27955",
